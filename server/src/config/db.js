@@ -2,6 +2,12 @@ import mongoose from 'mongoose';
 import { logger } from '../utils/logger.js';
 
 mongoose.set('strictQuery', true);
+// Defence in depth against NoSQL operator injection: any filter object passed
+// to find()/findOne()/updateOne() etc. that contains `$`-keys is wrapped in
+// $eq, so client input like { "$ne": null } can never act as a query operator.
+// Code that genuinely needs operators in a filter must wrap them in
+// mongoose.trusted({ ... }). Request input is also validated (see validation/).
+mongoose.set('sanitizeFilter', true);
 // If the connection drops, Mongoose queues queries for up to 10s, then fails
 // them with a "buffering timed out" error (mapped to HTTP 503 in errorHandler).
 mongoose.set('bufferTimeoutMS', 10_000);

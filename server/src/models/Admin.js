@@ -31,6 +31,19 @@ const adminSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    /**
+     * Session generation counter. Every issued JWT carries the value current at
+     * login (`tv` claim); requireAdmin rejects tokens whose `tv` no longer
+     * matches. Incrementing it (logout, password reset) revokes every token
+     * issued before. Admins created before this field existed have no value
+     * stored: Mongoose applies the default (0) when the document is loaded, and
+     * `$inc` on a missing field starts from 0, so no migration is required.
+     */
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
   },
   {
     timestamps: true,
@@ -41,6 +54,7 @@ const adminSchema = new mongoose.Schema(
         delete ret._id;
         delete ret.passwordHash;
         delete ret.singleton;
+        delete ret.tokenVersion;
         return ret;
       },
     },

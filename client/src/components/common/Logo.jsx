@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { SITE } from '../../config/site.js';
 
-/** Wordmark. `light` for dark backgrounds. */
-export default function Logo({ light = false, onClick }) {
+/** Wordmark. `light` for dark backgrounds, `compact` for narrow spaces such as the admin sidebar. */
+export default function Logo({ light = false, compact = false, onClick }) {
+  const textSize = compact ? 'text-base tracking-[0.16em]' : 'text-lg tracking-[0.22em] sm:text-xl';
   return (
     <Link to="/" onClick={onClick} className="group flex items-center gap-3" aria-label={`${SITE.name}, home`}>
       <span
@@ -13,7 +14,7 @@ export default function Logo({ light = false, onClick }) {
       </span>
       <span
         aria-hidden="true"
-        className={`font-display text-lg leading-none tracking-[0.22em] whitespace-nowrap uppercase sm:text-xl ${light ? 'text-ivory' : 'text-ink'}`}
+        className={`font-display leading-none whitespace-nowrap uppercase ${textSize} ${light ? 'text-ivory' : 'text-ink'}`}
       >
         Modern <span className={light ? 'text-gold' : 'text-bronze'}>Interia</span>
       </span>

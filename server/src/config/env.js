@@ -42,6 +42,10 @@ export const config = Object.freeze({
   mongodbUri: read('MONGODB_URI'),
   jwtSecret: read('JWT_SECRET'),
   jwtExpiresIn: read('JWT_EXPIRES_IN') ?? '1d',
+  rateLimits: Object.freeze({
+    // Requests per 15 minutes per IP to /api/admin/* (separate from the general API limit).
+    adminMax: Number.parseInt(read('ADMIN_RATE_LIMIT_MAX') ?? '600', 10),
+  }),
   clientUrls,
   cookie: Object.freeze({
     name: 'mi_admin_token',
@@ -83,6 +87,10 @@ export function assertServerConfig() {
 
   if (!Number.isInteger(config.port) || config.port <= 0 || config.port > 65535) {
     problems.push('PORT must be a valid port number.');
+  }
+
+  if (!Number.isInteger(config.rateLimits.adminMax) || config.rateLimits.adminMax < 1) {
+    problems.push('ADMIN_RATE_LIMIT_MAX must be a positive whole number.');
   }
 
   if (config.isProduction && config.clientUrls.some((url) => !url.startsWith('https://'))) {
