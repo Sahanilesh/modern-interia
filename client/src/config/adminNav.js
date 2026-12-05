@@ -28,7 +28,7 @@ export const ADMIN_SECTIONS = [
     key: 'gallery',
     label: 'Gallery',
     to: '/admin/gallery',
-    ready: false,
+    ready: true,
     description: 'Upload, organise and remove gallery photos by category.',
     currently: 'The gallery currently shows placeholder inspiration images.',
   },

@@ -1,21 +1,15 @@
+import { GALLERY_FILTER_OPTIONS } from '../config/galleryCategories.js';
 import { unsplash } from '../utils/images.js';
 
 /**
- * GALLERY DATA (placeholder).
+ * SAMPLE GALLERY (fallback only).
  *
- * All images are INSPIRATION photographs from Unsplash, not Modern Interia work.
- * Later these will come from admin-managed uploads (e.g. Cloudinary + MongoDB)
- * with the same fields: id, category, caption, image { provider, url|id, alt }.
+ * All images below are INSPIRATION photographs from Unsplash, not Modern Interia
+ * work. Real gallery photos are managed in the admin dashboard (/admin/gallery)
+ * and loaded from the API. These samples are shown, clearly labelled, only
+ * while no gallery image has been published. They are never mixed with real ones.
  */
-export const GALLERY_CATEGORIES = [
-  { value: 'all', label: 'All' },
-  { value: 'living', label: 'Living Spaces' },
-  { value: 'bedroom', label: 'Bedrooms' },
-  { value: 'kitchen', label: 'Kitchens' },
-  { value: 'bathroom', label: 'Bathrooms' },
-  { value: 'workspace', label: 'Workspaces' },
-  { value: 'commercial', label: 'Commercial' },
-];
+export const GALLERY_CATEGORIES = GALLERY_FILTER_OPTIONS;
 
 export const GALLERY_ITEMS = [
   { id: 'g01', category: 'living', caption: 'Living room with gallery wall', image: unsplash('1600210492486-724fe5c67fb0', 'Bright living room with a gallery wall, leather sofa and indoor plants') },

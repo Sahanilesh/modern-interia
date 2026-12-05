@@ -1,6 +1,6 @@
 import { Eye, EyeOff, FolderKanban, ImageOff, Pencil, Plus, Search, Star, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import AdminNotice from '../../components/admin/AdminNotice.jsx';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx';
@@ -10,6 +10,7 @@ import ErrorFallback from '../../components/common/ErrorFallback.jsx';
 import Loader from '../../components/common/Loader.jsx';
 import ResponsiveImage from '../../components/common/ResponsiveImage.jsx';
 import { getProjectCategoryLabel, PROJECT_CATEGORY_OPTIONS } from '../../config/projectCategories.js';
+import { useAdminListParams } from '../../hooks/useAdminListParams.js';
 import { usePageMeta } from '../../hooks/usePageMeta.js';
 import {
   deleteAdminProject,
@@ -22,30 +23,6 @@ import { cloudinaryImage } from '../../utils/images.js';
 
 const PAGE_SIZE = 12;
 const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', { dateStyle: 'medium' });
-
-function useListParams() {
-  const [params, setParams] = useSearchParams();
-  const values = {
-    page: Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1),
-    search: params.get('search') ?? '',
-    category: PROJECT_CATEGORY_OPTIONS.some((c) => c.value === params.get('category')) ? params.get('category') : '',
-    status: ['draft', 'published'].includes(params.get('status')) ? params.get('status') : '',
-  };
-  const update = useCallback(
-    (changes) =>
-      setParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
-          if (!('page' in changes)) next.delete('page'); // new filters start at page 1
-          return next;
-        },
-        { replace: true },
-      ),
-    [setParams],
-  );
-  return [values, update];
-}
 
 function Thumbnail({ project }) {
   return project.coverImage ? (
@@ -71,7 +48,7 @@ export default function AdminProjectsPage() {
   usePageMeta({ title: 'Projects | Admin', noIndex: true });
   const location = useLocation();
   const navigate = useNavigate();
-  const [params, updateParams] = useListParams();
+  const [params, updateParams] = useAdminListParams(PROJECT_CATEGORY_OPTIONS);
   const [searchInput, setSearchInput] = useState(params.search);
   const [state, setState] = useState({ status: 'loading', items: [], pagination: null, error: '' });
   const [notice, setNotice] = useState(location.state?.flash ?? null);

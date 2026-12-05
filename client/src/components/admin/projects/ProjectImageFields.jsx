@@ -29,7 +29,8 @@ function Preview({ item, alt }) {
 const smallButton =
   'flex min-h-10 items-center gap-2 border border-sand bg-white px-3 text-[0.68rem] tracking-[0.14em] text-ink uppercase transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40';
 
-function AltInput({ id, value, onChange, label = 'Alt text' }) {
+function AltInput({ id, value, onChange, label = 'Alt text', error, hint }) {
+  const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div>
       <label htmlFor={id} className="mb-1.5 block text-[0.65rem] tracking-[0.2em] text-stone uppercase">
@@ -42,14 +43,41 @@ function AltInput({ id, value, onChange, label = 'Alt text' }) {
         maxLength={200}
         onChange={(event) => onChange(event.target.value)}
         placeholder="Describe what the photo shows"
+        aria-invalid={Boolean(error)}
+        aria-describedby={describedBy}
         className="input-field py-2"
       />
+      {hint && !error && (
+        <p id={`${id}-hint`} className="mt-1.5 text-xs text-stone">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={`${id}-error`} className="mt-1.5 text-xs text-red-600">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
-/** Cover image: choose, preview, replace, remove and describe (alt text). */
-export function CoverImageField({ value, onSelect, onRemove, onAltChange, error, disabled }) {
+/**
+ * Single image: choose, preview, replace, remove (if `onRemove` is given) and
+ * describe (alt text). Used for project covers and gallery images.
+ */
+export function CoverImageField({
+  value,
+  onSelect,
+  onRemove,
+  onAltChange,
+  error,
+  disabled,
+  chooseLabel = 'Choose cover image',
+  altLabel = 'Cover alt text',
+  altId,
+  altError,
+  altHint,
+}) {
   const inputRef = useRef(null);
   const id = useId();
   const pick = () => inputRef.current?.click();
@@ -70,14 +98,16 @@ export function CoverImageField({ value, onSelect, onRemove, onAltChange, error,
               <span className="absolute top-3 left-3 bg-ink px-2 py-1 text-[0.6rem] tracking-[0.18em] text-ivory uppercase">Not saved yet</span>
             )}
           </div>
-          <AltInput id={`${id}-alt`} label="Cover alt text" value={value.alt} onChange={onAltChange} />
+          <AltInput id={altId ?? `${id}-alt`} label={altLabel} value={value.alt} onChange={onAltChange} error={altError} hint={altHint} />
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={pick} disabled={disabled} className={smallButton}>
               <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Replace
             </button>
-            <button type="button" onClick={onRemove} disabled={disabled} className={`${smallButton} hover:border-red-700 hover:text-red-700`}>
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
-            </button>
+            {onRemove && (
+              <button type="button" onClick={onRemove} disabled={disabled} className={`${smallButton} hover:border-red-700 hover:text-red-700`}>
+                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Remove
+              </button>
+            )}
           </div>
         </div>
       ) : (
@@ -89,7 +119,7 @@ export function CoverImageField({ value, onSelect, onRemove, onAltChange, error,
           className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-3 border border-dashed border-taupe bg-paper px-4 text-center transition-colors hover:border-bronze hover:bg-white"
         >
           <ImagePlus className="h-7 w-7 text-bronze" aria-hidden="true" />
-          <span className="text-sm font-medium text-ink">Choose cover image</span>
+          <span className="text-sm font-medium text-ink">{chooseLabel}</span>
           <span id={`${id}-hint`} className="text-xs text-stone">
             JPEG, PNG or WebP · up to {MAX_MB} MB
           </span>

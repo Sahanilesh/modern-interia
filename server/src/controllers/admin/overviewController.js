@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { isCloudinaryConfigured } from '../../config/cloudinary.js';
+import { GalleryItem } from '../../models/GalleryItem.js';
 import { Project } from '../../models/Project.js';
 
 /**
@@ -9,9 +10,11 @@ import { Project } from '../../models/Project.js';
  * settings are present, not their values.
  */
 export async function getOverview(req, res) {
-  const [total, published] = await Promise.all([
+  const [total, published, galleryTotal, galleryPublished] = await Promise.all([
     Project.countDocuments(),
     Project.countDocuments({ status: 'published' }),
+    GalleryItem.countDocuments(),
+    GalleryItem.countDocuments({ status: 'published' }),
   ]);
 
   res.status(200).json({
@@ -25,7 +28,14 @@ export async function getOverview(req, res) {
       },
       modules: [
         { key: 'projects', label: 'Projects', available: true, count: total, published, drafts: total - published },
-        { key: 'gallery', label: 'Gallery images', available: false, count: null },
+        {
+          key: 'gallery',
+          label: 'Gallery images',
+          available: true,
+          count: galleryTotal,
+          published: galleryPublished,
+          drafts: galleryTotal - galleryPublished,
+        },
         { key: 'enquiries', label: 'Enquiries', available: false, count: null },
       ],
     },

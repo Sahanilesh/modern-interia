@@ -89,8 +89,12 @@ export default function Lightbox({ items, index, onClose, onNavigate, categoryLa
               {item.caption}
             </span>
             {categoryLabel && (
-              <span className="mt-1 block text-xs tracking-[0.25em] text-gold uppercase">{categoryLabel(item.category)}</span>
+              <span className="mt-1 block text-xs tracking-[0.25em] text-gold uppercase">
+                {categoryLabel(item.category)}
+                {item.location ? ` · ${item.location}` : ''}
+              </span>
             )}
+            {item.description && <span className="mx-auto mt-2 block max-w-2xl text-sm text-ivory/75">{item.description}</span>}
           </figcaption>
         </figure>
 
