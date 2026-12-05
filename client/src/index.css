@@ -1,0 +1,199 @@
+@import 'tailwindcss';
+
+/*
+ * Modern Interia design tokens -> Tailwind utilities (bg-ivory, text-bronze, font-display ...)
+ * Text colours are chosen to meet WCAG AA contrast on their intended backgrounds:
+ *   ink / stone / bronze  -> on ivory, paper, sand
+ *   ivory / gold          -> on ink
+ */
+@theme {
+  --color-ink: #1c1a17;
+  --color-ink-soft: #2a2622;
+  --color-ivory: #f6f2eb;
+  --color-paper: #fbf9f5;
+  --color-sand: #e6ddcf;
+  --color-taupe: #b5a693;
+  --color-stone: #665d54;
+  --color-gold: #c9a96e;
+  --color-gold-dark: #b08d57;
+  --color-bronze: #85653a;
+
+  --font-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  --ease-elegant: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    @apply bg-gold/30;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-bronze);
+    outline-offset: 3px;
+  }
+
+  /* Elements on dark backgrounds use a light focus ring */
+  .on-dark :focus-visible,
+  .on-dark:focus-visible {
+    outline-color: var(--color-gold);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .container-site {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-12;
+  }
+
+  .section {
+    @apply py-20 sm:py-24 lg:py-32;
+  }
+
+  /* Small uppercase label above headings */
+  .eyebrow {
+    @apply flex items-center gap-3 text-[0.7rem] font-medium tracking-[0.32em] text-bronze uppercase;
+  }
+  .eyebrow::before {
+    content: '';
+    @apply h-px w-8 bg-current;
+  }
+  .eyebrow-light {
+    @apply text-gold;
+  }
+
+  .heading-xl {
+    @apply font-display text-[2.75rem] leading-[1.02] font-medium sm:text-6xl lg:text-7xl xl:text-[5.25rem];
+  }
+  .heading-lg {
+    @apply font-display text-4xl leading-[1.08] font-medium sm:text-5xl lg:text-6xl;
+  }
+  .heading-md {
+    @apply font-display text-3xl leading-tight font-medium sm:text-4xl;
+  }
+
+  .lead {
+    @apply text-base leading-relaxed text-stone sm:text-lg;
+  }
+
+  /* Buttons (base styles come from the `btn` utility defined below) */
+  .btn-primary {
+    @apply btn bg-ink text-ivory hover:bg-bronze;
+  }
+  .btn-gold {
+    @apply btn bg-gold text-ink hover:bg-ivory;
+  }
+  .btn-outline {
+    @apply btn border border-ink/80 text-ink hover:bg-ink hover:text-ivory;
+  }
+  .btn-outline-light {
+    @apply btn border border-ivory/60 text-ivory hover:border-ivory hover:bg-ivory hover:text-ink;
+  }
+
+  /* Text link with animated underline */
+  .link-underline {
+    @apply relative inline-flex items-center gap-2 text-[0.72rem] font-medium tracking-[0.22em] whitespace-nowrap uppercase;
+  }
+  .link-underline::after {
+    content: '';
+    @apply absolute -bottom-1.5 left-0 h-px w-full origin-left scale-x-100 bg-current transition-transform duration-500;
+    transition-timing-function: var(--ease-elegant);
+  }
+  .link-underline:hover::after {
+    @apply scale-x-50;
+  }
+
+  .input-field {
+    @apply w-full border border-sand bg-white px-4 py-3 text-base text-ink transition placeholder:text-stone/70 focus:border-bronze focus:ring-1 focus:ring-bronze focus:outline-none aria-[invalid=true]:border-red-600 sm:text-sm;
+  }
+
+  /* Image that slowly zooms when its .group parent is hovered */
+  .img-zoom {
+    @apply transition-transform duration-[1200ms] group-hover:scale-[1.04];
+    transition-timing-function: var(--ease-elegant);
+  }
+
+  /* Scroll reveal (toggled by <Reveal>) */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.9s var(--ease-elegant),
+      transform 0.9s var(--ease-elegant);
+  }
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@keyframes hero-zoom {
+  from {
+    transform: scale(1.08);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Shared button base; declared as a utility so component classes can @apply it */
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-3 px-7 py-3 text-[0.72rem] font-medium tracking-[0.22em] uppercase transition duration-300 disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility animate-hero-zoom {
+  animation: hero-zoom 2.4s var(--ease-elegant) both;
+}
+
+@utility animate-fade-up {
+  animation: fade-up 1s var(--ease-elegant) both;
+}
