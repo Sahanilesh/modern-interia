@@ -20,7 +20,7 @@ export const ADMIN_SECTIONS = [
     key: 'projects',
     label: 'Projects',
     to: '/admin/projects',
-    ready: false,
+    ready: true,
     description: 'Add, edit and publish portfolio projects with photos, categories and locations.',
     currently: 'The website currently shows sample projects, clearly labelled as inspiration.',
   },

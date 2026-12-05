@@ -67,5 +67,36 @@ export function sortSchema(allowedFields, defaultSort) {
     .transform((value) => (value.startsWith('-') ? { [value.slice(1)]: -1 } : { [value]: 1 }));
 }
 
+/**
+ * Removes HTML tags and invisible control characters from user text.
+ * React already escapes output, so this is defence in depth: stored content
+ * stays plain text wherever it is used later (emails, meta tags, exports).
+ * Multiline text keeps line breaks (\n); single-line text collapses whitespace.
+ */
+export function sanitizeText(value, { multiline = false } = {}) {
+  let text = String(value)
+    .replace(/\r\n?/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '');
+  text = multiline ? text.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n') : text.replace(/\s+/g, ' ');
+  return text.trim();
+}
+
+/**
+ * Sanitized text field.
+ *   textSchema({ label: 'Title', max: 120 })                    required
+ *   textSchema({ label: 'Location', max: 120, required: false }) optional, '' allowed
+ */
+export function textSchema({ label, max, required = true, multiline = false }) {
+  const base = z
+    .string({ error: required ? `${label} is required.` : `${label} must be text.` })
+    .transform((value) => sanitizeText(value, { multiline }));
+  return base.pipe(
+    required
+      ? z.string().min(1, `${label} is required.`).max(max, `${label} must be at most ${max} characters.`)
+      : z.string().max(max, `${label} must be at most ${max} characters.`),
+  );
+}
+
 /** Query string booleans: "true"/"false" only (z.coerce.boolean treats "false" as true). */
 export const queryBooleanSchema = z.enum(['true', 'false'], { error: 'Must be true or false.' }).transform((v) => v === 'true');

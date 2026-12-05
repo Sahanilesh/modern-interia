@@ -92,7 +92,11 @@ describe('protected /api/admin router', () => {
       modules.map((m) => m.key),
       ['projects', 'gallery', 'enquiries'],
     );
-    for (const module of modules) {
+    // Projects is built (Phase 3B): real counts. The others are not built yet: null, never invented.
+    const [projects, ...unbuilt] = modules;
+    assert.equal(projects.available, true);
+    assert.deepEqual([projects.count, projects.published, projects.drafts], [0, 0, 0]);
+    for (const module of unbuilt) {
       assert.equal(module.available, false);
       assert.equal(module.count, null, 'counts must be null until the module exists');
     }

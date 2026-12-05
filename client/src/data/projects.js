@@ -1,26 +1,18 @@
+import { getProjectCategoryLabel, PROJECT_FILTER_OPTIONS } from '../config/projectCategories.js';
 import { unsplash } from '../utils/images.js';
 
 /**
- * PROJECT DATA (placeholder).
+ * INSPIRATION / SAMPLE PROJECTS (fallback only).
  *
- * IMPORTANT: every entry below is INSPIRATION / SAMPLE content using stock
- * photography. None of these are completed Modern Interia projects, and the UI
- * labels them clearly. In a later phase this array will be replaced by data
- * loaded from MongoDB (GET /api/projects) and managed from the admin dashboard.
- * The field names are chosen to map 1:1 onto that future Project model.
+ * IMPORTANT: every entry below is sample content using stock photography.
+ * None of these are completed Modern Interia projects, and the UI labels them
+ * clearly. Real projects come from MongoDB (GET /api/projects) and are managed
+ * in the admin dashboard. These samples are shown ONLY while no project has
+ * been published yet, so visitors never see an empty portfolio.
  */
-export const PROJECT_CATEGORIES = [
-  { value: 'all', label: 'All' },
-  { value: 'residential', label: 'Residential' },
-  { value: 'commercial', label: 'Commercial' },
-  { value: 'kitchen', label: 'Kitchen' },
-  { value: 'furniture', label: 'Furniture' },
-  { value: 'windows', label: 'Windows' },
-  { value: 'renovation', label: 'Renovation' },
-];
+export const PROJECT_CATEGORIES = PROJECT_FILTER_OPTIONS;
 
-export const getCategoryLabel = (value) =>
-  PROJECT_CATEGORIES.find((category) => category.value === value)?.label ?? value;
+export const getCategoryLabel = getProjectCategoryLabel;
 
 export const PROJECTS = [
   {

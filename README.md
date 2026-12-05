@@ -4,11 +4,12 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 3A complete (admin foundation and dashboard).**
+> **Status: Phase 3B complete (projects management and Cloudinary uploads).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
 > - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
-> - Coming next: projects, gallery, services, enquiries, testimonials and settings management (see the Roadmap below).
+> - Phase 3B added projects management: a Project model, public and admin APIs, server-side Cloudinary uploads, admin list and form pages, and public Projects, project detail and homepage featured sections driven by the API.
+> - Coming next: gallery, services, enquiries, testimonials and settings management (see the Roadmap below).
 
 ---
 
@@ -100,7 +101,7 @@ npm run install:all
 | `CLIENT_URL` | `http://localhost:5173` |
 | `ADMIN_EMAIL` | The owner's login email |
 | `ADMIN_PASSWORD` | 12+ characters with upper-case, lower-case and a number |
-| `CLOUDINARY_*` | Leave empty for now (used in a later phase) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | From your Cloudinary dashboard. Needed for project photo uploads; without them, uploads return a clear 503 error and everything else still works |
 
 To generate a strong `JWT_SECRET`:
 
@@ -178,10 +179,11 @@ cd client; npm run build   # production build into client/dist
 
 | Page | URL | Notes |
 | ---- | --- | ----- |
-| Home | `/` | Hero, introduction, services index, featured inspiration, why us, process, CTA |
+| Home | `/` | Hero, introduction, services index, featured projects (from the API), why us, process, CTA |
 | About | `/about` | Introduction, philosophy, residential & commercial focus, commitment, process |
 | Services | `/services` | All 9 services. Each has an anchor such as `/services#modular-kitchens` |
-| Projects | `/projects` | Category filter, shareable as `/projects?category=kitchen` |
+| Projects | `/projects` | Published projects from the API, category filter (shareable as `/projects?category=kitchen`), "Load more" |
+| Project detail | `/projects/:slug` | Description, category, location and a photo lightbox. Drafts and unknown slugs show "Project not found" |
 | Gallery | `/gallery` | Category filter and keyboard-accessible lightbox |
 | Contact | `/contact` | Contact details and enquiry form. `/contact?service=false-ceilings` pre-selects the service |
 
@@ -189,7 +191,7 @@ cd client; npm run build   # production build into client/dist
 
 - **Business details** (phone, email, WhatsApp number, navigation): `client/src/config/site.js`
 - **Services text and images:** `client/src/data/services.js`
-- **Projects:** `client/src/data/projects.js`
+- **Projects:** managed in the admin dashboard (`/admin/projects`). `client/src/data/projects.js` holds only the labelled inspiration samples shown while nothing is published
 - **Gallery:** `client/src/data/gallery.js`
 - **Process steps and "why us" points:** `client/src/data/company.js`
 
@@ -197,7 +199,9 @@ Images are objects such as `{ provider: 'unsplash', id, alt }` or `{ provider: '
 
 ### Placeholder images
 
-All photos are **inspiration images from Unsplash**, not Modern Interia projects, and the site labels them clearly. The full list of sources and the licence are in [client/IMAGE_CREDITS.md](client/IMAGE_CREDITS.md). Replace them with real project photography as soon as it is available.
+Until projects are published, the Projects page and the homepage featured section show **sample layouts labelled as inspiration**. As soon as one project is published, both switch to real projects only, and real project photos never carry an inspiration label. If the featured API fails or no project is featured, the homepage falls back to the labelled samples.
+
+All stock photos are **inspiration images from Unsplash**, not Modern Interia projects, and the site labels them clearly. The full list of sources and the licence are in [client/IMAGE_CREDITS.md](client/IMAGE_CREDITS.md). Replace them with real project photography as soon as it is available.
 
 ### Contact form
 
@@ -215,15 +219,39 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 | Section | URL | Status |
 | ------- | --- | ------ |
-| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status from the server, and placeholders for project, gallery and enquiry counts (shown as "—" until those modules exist, never invented numbers) |
-| Projects, Gallery, Services, Enquiries, Testimonials, Settings | `/admin/projects` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
+| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project counts (total, published, drafts). Gallery and enquiry counts show "—" until those modules exist |
+| Projects | `/admin/projects` | **Working.** See "Projects management" below |
+| Gallery, Services, Enquiries, Testimonials, Settings | `/admin/gallery` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
 
 - If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
 - To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
 
+## Projects management (Phase 3B)
+
+**List (`/admin/projects`):** thumbnail, title, URL, category, status, featured star and last update. Search (title, short description, location), category and status filters, and pagination, all kept in the URL. Row actions: publish/unpublish, feature/unfeature, edit, delete (with a confirmation that names the project and how many images will be removed).
+
+**Form (`/admin/projects/new`, `/admin/projects/:id/edit`):**
+
+- Title, URL slug (optional, generated from the title; it does **not** change when the title is edited later), short description, full description (blank line = new paragraph), category, location.
+- Status (Draft = hidden, Published = live), featured toggle, display order (lower first).
+- Cover image (required to publish) and up to 20 additional images, with previews, alt text, reorder, replace and remove. JPEG, PNG or WebP up to 5 MB each; at most 10 new images per save.
+- Nothing is uploaded until you press Save. Leaving with unsaved changes asks for confirmation.
+
+**Categories:** residential, commercial, kitchen, furniture, windows, renovation. They are defined in `server/src/constants/projectCategories.js` and `client/src/config/projectCategories.js`; a test fails if the two lists differ.
+
+### Cloudinary image handling
+
+- All uploads go **through the API** (`multer` memory storage → Cloudinary `upload_stream`). The browser never talks to Cloudinary directly and never sees credentials or upload signatures.
+- Files are checked three times: by the browser, by MIME type, and by their **real content** (magic bytes) on the server. Cloudinary is also restricted to jpg/png/webp. Large images are scaled down to at most 2560 px.
+- Folder: `modern-interia/projects`. The database stores `secureUrl`, `publicId`, `width`, `height` and `alt`. Public responses expose only `url`, `alt`, `width`, `height`.
+- Public pages request resized, auto-format images (`f_auto,q_auto`, width/height) through `cloudinaryImage()` in `client/src/utils/images.js`.
+- **Order of operations on save:** validate → upload new files (if any upload fails, the others from that request are deleted and nothing is saved) → save to MongoDB (with a version check; a conflicting edit returns 409) → **only then** delete replaced or removed images. Deleting a project removes the record first, then its images.
+- Old images are deleted only if they are inside `modern-interia/projects/` **and** no other project still references them. A failed Cloudinary delete never undoes the save; the response includes a warning and the admin sees it.
+- A request can only reference images already attached to **that** project, by `publicId`. The client never sends image URLs, so it cannot attach or delete another project's image.
+
 ## Roadmap
 
-- **Phase 3B onward:** projects and gallery management (MongoDB models, CRUD API under `/api/admin`, Cloudinary image uploads). The public Projects and Gallery pages will load from the API instead of `src/data`. Then services, testimonials and business settings.
+- **Next:** gallery management (same upload pipeline), then services, testimonials and business settings.
 - **Enquiries:** API for the contact form, plus enquiry management in the dashboard.
 
 ## API
@@ -234,7 +262,19 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 | POST | `/api/auth/login` | none, rate-limited | Body `{ email, password }` (validated). Sets the auth cookie |
 | GET | `/api/auth/me` | admin cookie | Returns the logged-in admin |
 | POST | `/api/auth/logout` | none | Revokes the current session server-side (if valid) and clears the cookie |
-| GET | `/api/admin/overview` | admin cookie | Dashboard data: admin account, database name, whether Cloudinary settings are present (values never returned), module counts (`null` until built) |
+| GET | `/api/admin/overview` | admin cookie | Dashboard data: admin account, database name, whether Cloudinary settings are present (values never returned), module counts (projects: total/published/drafts; others `null` until built) |
+| GET | `/api/projects` | none | Published projects only. Query: `page`, `limit` (≤24), `category`, `search`, `featured`, `sort` (`displayOrder`, `publishedAt`, `title`, prefix `-` for descending) |
+| GET | `/api/projects/featured` | none | Published + featured projects. Query: `limit` (≤12, default 4) |
+| GET | `/api/projects/:slug` | none | One published project, or 404 (drafts are never returned) |
+| GET | `/api/admin/projects` | admin cookie | All projects. Query: `page`, `limit` (≤50), `search`, `category`, `status`, `featured`, `sort` (`updatedAt`, `createdAt`, `title`, `displayOrder`) |
+| GET | `/api/admin/projects/:id` | admin cookie | One project (any status) |
+| POST | `/api/admin/projects` | admin cookie | Create. JSON, or `multipart/form-data` with a `data` field (JSON) plus `coverImage` (1 file) and `images` (≤10 files) |
+| PATCH | `/api/admin/projects/:id` | admin cookie | Partial update, same formats. `coverImage`/`images` describe the full new image list (see `server/src/validation/projectSchemas.js`) |
+| PATCH | `/api/admin/projects/:id/status` | admin cookie | Body `{ status: "draft" \| "published" }`. Publishing requires a cover image |
+| PATCH | `/api/admin/projects/:id/featured` | admin cookie | Body `{ featured: true \| false }` |
+| DELETE | `/api/admin/projects/:id` | admin cookie | Deletes the project, then its images |
+
+Admin write responses are `{ success, message, data: { project }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
 
 All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 
@@ -302,4 +342,7 @@ Production checklist:
 ### Known limitations
 
 - Logging out signs out **all** devices (single admin, single token version). Per-device sessions would need a session collection.
+- If the server crashes after uploading new images but before saving the project, those images stay in Cloudinary unused (nothing deletes them automatically). Look in the `modern-interia/projects` folder for images not used by any project if this ever happens.
+- Image deletion failures (for example Cloudinary unavailable) leave the old image in Cloudinary; the save still succeeds and the admin sees a warning.
+- The Gallery page still uses stock inspiration images; gallery management is the next module.
 - The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out.

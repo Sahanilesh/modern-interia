@@ -9,8 +9,9 @@ import SampleBadge from '../common/SampleBadge.jsx';
  * Accessible image lightbox (modal dialog).
  * Keyboard: Escape closes, ← / → move between images, Tab stays inside.
  * Clicking the dark backdrop also closes it. Focus returns to the opening tile.
+ * `badgeLabel` marks placeholder images; pass null for real project photos.
  */
-export default function Lightbox({ items, index, onClose, onNavigate, categoryLabel }) {
+export default function Lightbox({ items, index, onClose, onNavigate, categoryLabel, badgeLabel = 'Inspiration image' }) {
   const dialogRef = useRef(null);
   const open = index !== null && items[index] !== undefined;
   useBodyScrollLock(open);
@@ -82,12 +83,14 @@ export default function Lightbox({ items, index, onClose, onNavigate, categoryLa
             alt={item.image.alt}
             className="max-h-[calc(100svh-11rem)] w-auto max-w-full animate-fade-up object-contain [animation-duration:400ms]"
           />
-          <SampleBadge label="Inspiration image" className="absolute top-3 left-3" />
+          {badgeLabel && <SampleBadge label={badgeLabel} className="absolute top-3 left-3" />}
           <figcaption className="mt-4 text-center">
             <span id={titleId} className="block font-display text-2xl">
               {item.caption}
             </span>
-            <span className="mt-1 block text-xs tracking-[0.25em] text-gold uppercase">{categoryLabel(item.category)}</span>
+            {categoryLabel && (
+              <span className="mt-1 block text-xs tracking-[0.25em] text-gold uppercase">{categoryLabel(item.category)}</span>
+            )}
           </figcaption>
         </figure>
 

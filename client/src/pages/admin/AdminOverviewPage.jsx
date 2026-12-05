@@ -1,4 +1,5 @@
 import { Database, FolderKanban, Images, Inbox, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import ErrorFallback from '../../components/common/ErrorFallback.jsx';
 import Loader from '../../components/common/Loader.jsx';
@@ -106,7 +107,15 @@ function ContentSummary({ overview }) {
               )}
             </div>
             {module.available && module.count !== null ? (
-              <p className="mt-6 font-display text-5xl leading-none">{module.count}</p>
+              <>
+                <p className="mt-6 font-display text-5xl leading-none">{module.count}</p>
+                <p className="mt-3 text-xs leading-relaxed text-stone">
+                  {module.published !== undefined && `${module.published} published · ${module.drafts} draft${module.drafts === 1 ? '' : 's'} · `}
+                  <Link to={`/admin/${module.key}`} className="text-bronze underline-offset-4 hover:underline">
+                    Manage {module.label.toLowerCase()}
+                  </Link>
+                </p>
+              </>
             ) : (
               <>
                 <p aria-hidden="true" className="mt-6 font-display text-5xl leading-none text-taupe">
@@ -167,7 +176,7 @@ function SystemStatus({ health, overview }) {
           <Row label="Image storage (Cloudinary)">
             {system ? (
               <StatusText tone={system.imageStorageConfigured ? 'neutral' : 'warn'}>
-                {system.imageStorageConfigured ? 'Settings present · not in use yet' : 'Not configured'}
+                {system.imageStorageConfigured ? 'Settings present · used for project photos' : 'Not configured · photo uploads unavailable'}
               </StatusText>
             ) : (
               '—'
