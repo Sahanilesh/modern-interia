@@ -4,10 +4,11 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 2 complete (public website).**
+> **Status: Phase 3A complete (admin foundation and dashboard).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
-> - Coming later: the admin dashboard, project and image management, and the enquiry API (see the Roadmap below).
+> - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
+> - Coming next: projects, gallery, services, enquiries, testimonials and settings management (see the Roadmap below).
 
 ---
 
@@ -16,7 +17,7 @@ Website for Modern Interia, a premium interior design and contracting business i
 | Layer    | Tools |
 | -------- | ----- |
 | Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios, React Hook Form, Lucide React |
-| Backend  | Node.js, Express 5, MongoDB Atlas + Mongoose 9, JWT, bcrypt, Helmet, CORS, express-rate-limit, cookie-parser, morgan |
+| Backend  | Node.js, Express 5, MongoDB Atlas + Mongoose 9, JWT, bcrypt, zod (request validation), Helmet, CORS, express-rate-limit, cookie-parser, morgan |
 | Tests    | Node's built-in test runner, Supertest, mongodb-memory-server (a throwaway local MongoDB, so tests never touch Atlas) |
 
 Everything uses ES Modules (`import`/`export`).
@@ -31,6 +32,7 @@ ModernInteria/
 │   ├── src/
 │   │   ├── assets/         # local images/fonts (real project photos later)
 │   │   ├── components/
+│   │   │   ├── admin/      # AdminSidebar, AdminMobileNav, AdminTopbar, AdminPageHeader
 │   │   │   ├── common/     # Loader, ErrorFallback, ErrorBoundary, Logo, ResponsiveImage, PageHero,
 │   │   │   │               # SectionHeading, CtaBanner, Reveal, FilterBar, SampleBadge, InspirationNotice, ScrollManager
 │   │   │   ├── layout/     # Header, MobileMenu, Footer, WhatsAppButton
@@ -39,14 +41,15 @@ ModernInteria/
 │   │   │   ├── projects/   # ProjectCard
 │   │   │   ├── gallery/    # GalleryGrid, Lightbox
 │   │   │   └── contact/    # ContactForm, ContactDetails
-│   │   ├── config/         # site.js: business name, phone, email, nav links, feature flags
-│   │   ├── context/        # AuthContext (who is logged in)
+│   │   ├── config/         # site.js (business details, nav, feature flags), adminNav.js (dashboard sections)
+│   │   ├── context/        # AuthContext (who is logged in, signs out on 401)
 │   │   ├── data/           # services.js, projects.js, gallery.js, company.js (website content)
-│   │   ├── hooks/          # useAuth, usePageMeta, useCategoryFilter, useFocusTrap, useBodyScrollLock
-│   │   ├── layouts/        # MainLayout (public), AdminLayout (admin + auth)
-│   │   ├── pages/          # Home, About, Services, Projects, Gallery, Contact, NotFound, admin/*
+│   │   ├── hooks/          # useAuth, useAsyncData, usePageMeta, useCategoryFilter, useFocusTrap, useBodyScrollLock
+│   │   ├── layouts/        # MainLayout (public), AdminLayout (auth state), AdminDashboardLayout (dashboard shell)
+│   │   ├── pages/          # Home, About, Services, Projects, Gallery, Contact, NotFound,
+│   │   │                   # admin/ (AdminLoginPage, AdminOverviewPage, AdminComingSoonPage)
 │   │   ├── routes/         # AppRoutes, ProtectedRoute
-│   │   ├── services/       # api.js (Axios), authService, healthService, enquiryService (Phase 4)
+│   │   ├── services/       # api.js (Axios), authService, adminService, healthService, enquiryService
 │   │   ├── utils/          # contactLinks.js (tel/mailto/WhatsApp), images.js (responsive image URLs)
 │   │   ├── App.jsx
 │   │   ├── index.css       # Tailwind + brand design tokens
@@ -57,12 +60,13 @@ ModernInteria/
 └── server/                 # Express API
     ├── src/
     │   ├── config/         # env.js (loads & validates .env), db.js (Mongoose)
-    │   ├── controllers/    # authController, healthController
-    │   ├── middleware/     # requireAdmin, rateLimiters, verifyOrigin, notFound, errorHandler
+    │   ├── controllers/    # authController, healthController, admin/overviewController
+    │   ├── middleware/     # requireAdmin, rateLimiters, validate, verifyOrigin, notFound, errorHandler
     │   ├── models/         # Admin
-    │   ├── routes/         # /api/health, /api/auth
+    │   ├── routes/         # /api/health, /api/auth, admin/ (/api/admin/*, protected once at router level)
     │   ├── scripts/        # initAdmin.js (creates the single admin)
     │   ├── services/       # authService, passwordService (bcrypt), tokenService (JWT)
+    │   ├── validation/     # zod schemas: common.js (ids, pagination, sort), authSchemas.js
     │   ├── utils/          # AppError, authCookie, logger, validators
     │   ├── app.js          # builds the Express app (no network/DB side effects)
     │   └── server.js       # connects DB, starts HTTP server, graceful shutdown
@@ -131,6 +135,7 @@ npm run init-admin
   ```powershell
   npm run init-admin -- --reset-password
   ```
+  This also **signs out every existing session** on all devices. Remove `ADMIN_PASSWORD` from `.env` again afterwards.
 
 ### 5. Configure the frontend: `client/.env`
 
@@ -196,7 +201,7 @@ All photos are **inspiration images from Unsplash**, not Modern Interia projects
 
 ### Contact form
 
-The enquiry API does not exist yet; it is planned for Phase 4. Until then:
+The enquiry API does not exist yet; it is planned for a later phase. Until then:
 
 - The form validates every field.
 - When submitted, it **does not send anything**. It clearly says online submission is coming soon.
@@ -204,23 +209,43 @@ The enquiry API does not exist yet; it is planned for Phase 4. Until then:
 
 To connect it later, build `POST /api/enquiries` and set `enquiryApiEnabled: true` in `client/src/config/site.js`. The form will then call `submitEnquiry()` in `client/src/services/enquiryService.js`.
 
+## Admin dashboard (Phase 3A)
+
+Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px and up) and a slide-in menu on phones and tablets.
+
+| Section | URL | Status |
+| ------- | --- | ------ |
+| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status from the server, and placeholders for project, gallery and enquiry counts (shown as "—" until those modules exist, never invented numbers) |
+| Projects, Gallery, Services, Enquiries, Testimonials, Settings | `/admin/projects` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
+
+- If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
+- To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
+
 ## Roadmap
 
-- **Phase 3:** admin dashboard with projects and gallery management (MongoDB models, CRUD API, Cloudinary image uploads). The public Projects and Gallery pages will load from the API instead of `src/data`.
-- **Phase 4:** enquiry API for the contact form, plus enquiry management in the dashboard.
+- **Phase 3B onward:** projects and gallery management (MongoDB models, CRUD API under `/api/admin`, Cloudinary image uploads). The public Projects and Gallery pages will load from the API instead of `src/data`. Then services, testimonials and business settings.
+- **Enquiries:** API for the contact form, plus enquiry management in the dashboard.
 
-## API (Phase 1)
+## API
 
 | Method | Path | Auth | Description |
 | ------ | ---- | ---- | ----------- |
 | GET | `/api/health` | none | API and database status (`200` when ok, `503` if the DB is down) |
-| POST | `/api/auth/login` | none, rate-limited | Body `{ email, password }`. Sets the auth cookie |
+| POST | `/api/auth/login` | none, rate-limited | Body `{ email, password }` (validated). Sets the auth cookie |
 | GET | `/api/auth/me` | admin cookie | Returns the logged-in admin |
-| POST | `/api/auth/logout` | none | Clears the auth cookie |
+| POST | `/api/auth/logout` | none | Revokes the current session server-side (if valid) and clears the cookie |
+| GET | `/api/admin/overview` | admin cookie | Dashboard data: admin account, database name, whether Cloudinary settings are present (values never returned), module counts (`null` until built) |
 
-All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`.
+All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 
 There is **no** registration endpoint. The only way to create the admin is the server-side script.
+
+### Adding admin endpoints (rules for every new module)
+
+1. Mount the routes inside `server/src/routes/admin/index.js`, e.g. `router.use('/projects', projectAdminRoutes)`. That router already applies the admin rate limiter and `requireAdmin` to everything below it. Never mount admin routes anywhere else.
+2. Validate every input with `validate({ body, params, query })` from `middleware/validate.js`, using zod schemas in `src/validation/`. Use `.strict()` objects for params and query. Read parsed values from `req.body`, `req.params` and `req.validated.query`.
+3. Build Mongo filters field by field from validated values. Never spread client input into a query. Use `sortSchema([...allowed])` for sorting and `paginationShape()` for paging.
+4. `sanitizeFilter` is on globally. If server code truly needs an operator in a filter, wrap it in `mongoose.trusted({ ... })`.
 
 ---
 
@@ -231,12 +256,17 @@ There is **no** registration endpoint. The only way to create the admin is the s
 1. The admin submits their email and password. The server checks the password against its **bcrypt** hash (12 rounds).
 2. The server signs a **JWT** (HS256, 1-day expiry, with issuer and audience checked on verify).
 3. The JWT is sent back as an **HTTP-only cookie** (`mi_admin_token`, `Path=/api`). Browser JavaScript cannot read it, so an XSS bug cannot steal it. The token is never put in `localStorage` or in a response body.
-4. On every protected request, `requireAdmin` verifies the JWT **and** checks that the admin still exists in the database.
+4. On every protected request, `requireAdmin` verifies the JWT, checks that the admin still exists in the database, **and** checks that the token's version (`tv` claim) matches the admin's current `tokenVersion`.
+
+**Session revocation.** `tokenVersion` is incremented on **logout** and on **password reset** (`init-admin --reset-password`). Every token issued before that stops working immediately, including a cookie that was copied or stolen. Because there is only one admin account, logging out signs out every device. Admin records created before Phase 3A have no `tokenVersion` stored; they are treated as version 0, so no migration is needed. Tokens issued before Phase 3A have no version at all and are rejected once, so the admin signs in again.
 
 Other protections:
 
 - **Login rate limit:** 5 failed attempts per 15 minutes per IP.
-- **Overall API rate limit:** 300 requests per 15 minutes per IP.
+- **Public API rate limit:** 300 requests per 15 minutes per IP (health, auth and future public endpoints).
+- **Admin API rate limit:** a separate 600 requests per 15 minutes per IP for `/api/admin/*`, configurable with `ADMIN_RATE_LIMIT_MAX`. It runs before authentication, so unauthenticated probing is throttled too.
+- **Request validation** with zod: wrong types (for example `{ "$ne": null }` instead of a string), unknown query keys and out-of-range values are rejected with 400.
+- **Mongoose `sanitizeFilter`** is enabled as a second layer against NoSQL operator injection.
 - **Same error for wrong email or wrong password**, with similar response times, so attackers can't learn which emails exist.
 - **Helmet** security headers.
 - **Strict CORS allow-list** (only `CLIENT_URL`).
@@ -269,7 +299,7 @@ Production checklist:
 - Use a new, long `JWT_SECRET`.
 - `trust proxy` is turned on automatically in production, so rate limiting and secure cookies work behind Render/Railway/Nginx.
 
-### Known limitations (by design for Phase 1)
+### Known limitations
 
-- Logout clears the cookie, but the JWT is stateless. A token copied before logout stays valid until it expires (1 day). A token-version or deny-list check can be added later if needed.
+- Logging out signs out **all** devices (single admin, single token version). Per-device sessions would need a session collection.
 - The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out.

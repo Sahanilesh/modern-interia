@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../services/api.js';
 
 export default function AdminLoginPage() {
   usePageMeta({ title: 'Admin login', noIndex: true });
-  const { login, isAuthenticated, isChecking } = useAuth();
+  const { login, isAuthenticated, isChecking, sessionNotice } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [serverError, setServerError] = useState('');
@@ -54,6 +54,12 @@ export default function AdminLoginPage() {
             <Lock className="h-5 w-5 text-gold" aria-hidden="true" />
             <h1 className="font-display text-3xl">Admin sign in</h1>
           </div>
+
+          {sessionNotice && !serverError && (
+            <p role="status" className="mb-6 border-l-2 border-gold bg-gold/10 px-4 py-3 text-sm text-ink">
+              {sessionNotice}
+            </p>
+          )}
 
           {serverError && (
             <p role="alert" className="mb-6 border-l-2 border-red-500 bg-red-50 px-4 py-3 text-sm text-red-700">

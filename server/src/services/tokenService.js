@@ -5,8 +5,13 @@ const ALGORITHM = 'HS256';
 const ISSUER = 'modern-interia-api';
 const AUDIENCE = 'modern-interia-admin';
 
-export function signAdminToken(adminId) {
-  return jwt.sign({ role: 'admin' }, config.jwtSecret, {
+/**
+ * Signs an admin session token.
+ * `tokenVersion` is stored as the `tv` claim so the token can be revoked later
+ * by incrementing Admin.tokenVersion (see requireAdmin).
+ */
+export function signAdminToken(adminId, tokenVersion = 0) {
+  return jwt.sign({ role: 'admin', tv: tokenVersion }, config.jwtSecret, {
     algorithm: ALGORITHM,
     subject: String(adminId),
     expiresIn: config.jwtExpiresIn,

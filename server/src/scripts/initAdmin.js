@@ -62,9 +62,13 @@ async function run() {
             `For safety, the password was not changed.`,
         );
       }
-      existing.passwordHash = await hashPassword(password);
-      await existing.save();
-      console.log(`\n✔ Password updated for admin ${existing.email}.\n`);
+      // Set the new hash and revoke every existing session in one atomic update.
+      await Admin.updateOne(
+        { _id: existing._id },
+        { $set: { passwordHash: await hashPassword(password) }, $inc: { tokenVersion: 1 } },
+      );
+      console.log(`\n✔ Password updated for admin ${existing.email}.`);
+      console.log('  All existing sessions have been signed out. Remove ADMIN_PASSWORD from server/.env again.\n');
       return;
     }
 
