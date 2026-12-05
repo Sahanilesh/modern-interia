@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getOverview } from '../../controllers/admin/overviewController.js';
 import { adminLimiter } from '../../middleware/rateLimiters.js';
 import { requireAdmin } from '../../middleware/requireAdmin.js';
+import projectAdminRoutes from './projectAdminRoutes.js';
 
 /**
  * Central router for every admin-only endpoint, mounted at /api/admin.
@@ -20,5 +21,6 @@ const router = Router();
 router.use(adminLimiter, requireAdmin);
 
 router.get('/overview', getOverview);
+router.use('/projects', projectAdminRoutes);
 
 export default router;

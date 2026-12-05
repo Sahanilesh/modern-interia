@@ -77,7 +77,7 @@ export default function Footer() {
           <p>
             © {new Date().getFullYear()} {SITE.name}. All rights reserved.
           </p>
-          <p>Images shown are inspiration photographs, not completed client projects.</p>
+          <p>Images labelled as inspiration are stock photographs, not completed client projects.</p>
         </div>
       </div>
     </footer>

@@ -5,7 +5,8 @@
  * render placeholder images today and admin-uploaded images later:
  *
  *   { provider: 'unsplash', id: '1618221195710-dd6b41faaea6', alt: '...' }
- *   { provider: 'url', url: 'https://res.cloudinary.com/...', alt: '...' }   // future uploads
+ *   { provider: 'cloudinary', url: 'https://res.cloudinary.com/...', alt: '...' }  // admin uploads
+ *   { provider: 'url', url: 'https://...', alt: '...' }                           // any other URL
  *
  * Placeholder photos are hot-linked from Unsplash's CDN under the Unsplash
  * License (https://unsplash.com/license). They are NOT Modern Interia projects.
@@ -26,7 +27,36 @@ function unsplashUrl(id, width, height) {
  * Returns { src, srcSet } for an image object.
  * ratio (width / height) crops Unsplash images server-side to a consistent shape.
  */
+/** Turns API image data ({ url | secureUrl, alt }) into an image object for <ResponsiveImage>. */
+export const cloudinaryImage = (image, fallbackAlt = '') =>
+  image ? { provider: 'cloudinary', url: image.url ?? image.secureUrl, alt: image.alt || fallbackAlt } : null;
+
+const CLOUDINARY_UPLOAD_SEGMENT = '/image/upload/';
+
+/**
+ * Adds Cloudinary delivery transformations to an upload URL:
+ * automatic format (WebP/AVIF where supported), automatic quality, and the
+ * requested width (and crop to `ratio`, centred on the most important area).
+ */
+function cloudinaryUrl(url, width, height) {
+  const at = url.indexOf(CLOUDINARY_UPLOAD_SEGMENT);
+  if (at === -1) return url;
+  const transform = ['f_auto', 'q_auto', height ? 'c_fill' : 'c_limit', height ? 'g_auto' : null, `w_${width}`, height ? `h_${height}` : null]
+    .filter(Boolean)
+    .join(',');
+  const cut = at + CLOUDINARY_UPLOAD_SEGMENT.length;
+  return `${url.slice(0, cut)}${transform}/${url.slice(cut)}`;
+}
+
 export function getImageSources(image, { widths = DEFAULT_WIDTHS, ratio } = {}) {
+  if (image.provider === 'cloudinary') {
+    const size = (w) => (ratio ? Math.round(w / ratio) : undefined);
+    const fallbackWidth = widths[Math.min(2, widths.length - 1)];
+    return {
+      src: cloudinaryUrl(image.url, fallbackWidth, size(fallbackWidth)),
+      srcSet: widths.map((w) => `${cloudinaryUrl(image.url, w, size(w))} ${w}w`).join(', '),
+    };
+  }
   if (image.provider === 'unsplash') {
     const size = (w) => (ratio ? Math.round(w / ratio) : undefined);
     const fallbackWidth = widths[Math.min(2, widths.length - 1)];

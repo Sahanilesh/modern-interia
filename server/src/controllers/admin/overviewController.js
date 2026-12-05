@@ -1,23 +1,18 @@
 import mongoose from 'mongoose';
-import { config } from '../../config/env.js';
-
-/**
- * Content modules shown on the dashboard. `available: false` means the module
- * has not been built yet, so there is no real count to report. The count is
- * null (never a made-up number) until the module and its collection exist.
- */
-const MODULES = [
-  { key: 'projects', label: 'Projects', available: false, count: null },
-  { key: 'gallery', label: 'Gallery images', available: false, count: null },
-  { key: 'enquiries', label: 'Enquiries', available: false, count: null },
-];
+import { isCloudinaryConfigured } from '../../config/cloudinary.js';
+import { Project } from '../../models/Project.js';
 
 /**
  * GET /api/admin/overview: real data for the dashboard landing page.
- * Never returns secrets: only whether Cloudinary settings are present, not their values.
+ * Modules that are not built yet report `available: false` and `count: null`
+ * (never a made-up number). Never returns secrets: only whether Cloudinary
+ * settings are present, not their values.
  */
-export function getOverview(req, res) {
-  const { cloudName, apiKey, apiSecret } = config.cloudinary;
+export async function getOverview(req, res) {
+  const [total, published] = await Promise.all([
+    Project.countDocuments(),
+    Project.countDocuments({ status: 'published' }),
+  ]);
 
   res.status(200).json({
     success: true,
@@ -26,9 +21,13 @@ export function getOverview(req, res) {
       system: {
         databaseName: mongoose.connection.name,
         // Presence check only. The connection to Cloudinary is not tested here.
-        imageStorageConfigured: Boolean(cloudName && apiKey && apiSecret),
+        imageStorageConfigured: isCloudinaryConfigured(),
       },
-      modules: MODULES,
+      modules: [
+        { key: 'projects', label: 'Projects', available: true, count: total, published, drafts: total - published },
+        { key: 'gallery', label: 'Gallery images', available: false, count: null },
+        { key: 'enquiries', label: 'Enquiries', available: false, count: null },
+      ],
     },
   });
 }

@@ -13,12 +13,15 @@ const ServicesPage = lazy(() => import('../pages/ServicesPage.jsx'));
 const ProjectsPage = lazy(() => import('../pages/ProjectsPage.jsx'));
 const GalleryPage = lazy(() => import('../pages/GalleryPage.jsx'));
 const ContactPage = lazy(() => import('../pages/ContactPage.jsx'));
+const ProjectDetailPage = lazy(() => import('../pages/ProjectDetailPage.jsx'));
 
 // Admin pages are split into separate bundles so public visitors never download them.
 const AdminLoginPage = lazy(() => import('../pages/admin/AdminLoginPage.jsx'));
 const AdminDashboardLayout = lazy(() => import('../layouts/AdminDashboardLayout.jsx'));
 const AdminOverviewPage = lazy(() => import('../pages/admin/AdminOverviewPage.jsx'));
 const AdminComingSoonPage = lazy(() => import('../pages/admin/AdminComingSoonPage.jsx'));
+const AdminProjectsPage = lazy(() => import('../pages/admin/AdminProjectsPage.jsx'));
+const AdminProjectFormPage = lazy(() => import('../pages/admin/AdminProjectFormPage.jsx'));
 
 export default function AppRoutes() {
   return (
@@ -29,6 +32,7 @@ export default function AppRoutes() {
           <Route path="about" element={<AboutPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="projects" element={<ProjectsPage />} />
+          <Route path="projects/:slug" element={<ProjectDetailPage />} />
           <Route path="gallery" element={<GalleryPage />} />
           <Route path="contact" element={<ContactPage />} />
           <Route path="*" element={<NotFoundPage />} />
@@ -39,6 +43,9 @@ export default function AppRoutes() {
           <Route element={<ProtectedRoute />}>
             <Route element={<AdminDashboardLayout />}>
               <Route index element={<AdminOverviewPage />} />
+              <Route path="projects" element={<AdminProjectsPage />} />
+              <Route path="projects/new" element={<AdminProjectFormPage />} />
+              <Route path="projects/:id/edit" element={<AdminProjectFormPage />} />
               {/* Sections not built yet (projects, gallery, ...) show a "Coming soon" page.
                   Unknown sections redirect to /admin. See config/adminNav.js. */}
               <Route path=":section" element={<AdminComingSoonPage />} />
