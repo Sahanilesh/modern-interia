@@ -1,8 +1,12 @@
 import { Expand } from 'lucide-react';
 import ResponsiveImage from '../common/ResponsiveImage.jsx';
 
-/** Uniform responsive grid; each tile is a button that opens the lightbox. */
-export default function GalleryGrid({ items, onOpen }) {
+/**
+ * Uniform responsive grid; each tile is a button that opens the lightbox.
+ * `sample` marks placeholder (inspiration) images in the accessible label;
+ * pass false for real gallery photos.
+ */
+export default function GalleryGrid({ items, onOpen, sample = true }) {
   return (
     <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
       {items.map((item, index) => (
@@ -11,7 +15,7 @@ export default function GalleryGrid({ items, onOpen }) {
             type="button"
             onClick={() => onOpen(index)}
             className="group relative block w-full overflow-hidden text-left"
-            aria-label={`View larger: ${item.caption} (inspiration image)`}
+            aria-label={`View larger: ${item.caption}${sample ? ' (inspiration image)' : ''}`}
           >
             <ResponsiveImage
               image={item.image}

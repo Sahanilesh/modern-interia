@@ -1,0 +1,309 @@
+import { Eye, EyeOff, Images, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import AdminNotice from '../../components/admin/AdminNotice.jsx';
+import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
+import ConfirmDialog from '../../components/admin/ConfirmDialog.jsx';
+import Pagination from '../../components/admin/Pagination.jsx';
+import StatusBadge from '../../components/admin/StatusBadge.jsx';
+import ErrorFallback from '../../components/common/ErrorFallback.jsx';
+import Loader from '../../components/common/Loader.jsx';
+import ResponsiveImage from '../../components/common/ResponsiveImage.jsx';
+import { GALLERY_CATEGORY_OPTIONS, getGalleryCategoryLabel } from '../../config/galleryCategories.js';
+import { useAdminListParams } from '../../hooks/useAdminListParams.js';
+import { usePageMeta } from '../../hooks/usePageMeta.js';
+import { deleteAdminGalleryItem, fetchAdminGallery, setAdminGalleryStatus } from '../../services/adminGalleryService.js';
+import { getErrorMessage } from '../../services/api.js';
+import { cloudinaryImage } from '../../utils/images.js';
+
+const PAGE_SIZE = 12;
+const formatDate = (value) => new Date(value).toLocaleDateString('en-IN', { dateStyle: 'medium' });
+
+const actionButton =
+  'flex h-10 w-10 items-center justify-center border border-transparent text-stone transition-colors hover:border-sand hover:bg-white hover:text-ink disabled:cursor-not-allowed disabled:opacity-40';
+
+/** /admin/gallery: list, search, filter, publish/unpublish and delete gallery images. */
+export default function AdminGalleryPage() {
+  usePageMeta({ title: 'Gallery | Admin', noIndex: true });
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params, updateParams] = useAdminListParams(GALLERY_CATEGORY_OPTIONS);
+  const [searchInput, setSearchInput] = useState(params.search);
+  const [state, setState] = useState({ status: 'loading', items: [], pagination: null, error: '' });
+  const [notice, setNotice] = useState(location.state?.flash ?? null);
+  const [busyId, setBusyId] = useState(null);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const requestRef = useRef(0);
+
+  // Show a message passed from the form page once, then clear it from history.
+  useEffect(() => {
+    if (location.state?.flash) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [location, navigate]);
+
+  // Debounce typing in the search box.
+  useEffect(() => {
+    if (searchInput.trim() === params.search) return undefined;
+    const timer = setTimeout(() => updateParams({ search: searchInput.trim() }), 350);
+    return () => clearTimeout(timer);
+  }, [searchInput, params.search, updateParams]);
+
+  const load = useCallback(async () => {
+    requestRef.current += 1;
+    const requestId = requestRef.current;
+    setState((previous) => ({ ...previous, status: 'loading', error: '' }));
+    try {
+      const data = await fetchAdminGallery({
+        ...params,
+        limit: PAGE_SIZE,
+        category: params.category || undefined,
+        status: params.status || undefined,
+      });
+      if (requestId !== requestRef.current) return;
+      // A deleted last item can leave us past the final page: step back.
+      if (data.items.length === 0 && params.page > 1 && params.page > data.pagination.totalPages) {
+        updateParams({ page: data.pagination.totalPages });
+        return;
+      }
+      setState({ status: 'ready', items: data.items, pagination: data.pagination, error: '' });
+    } catch (error) {
+      if (requestId === requestRef.current) setState((previous) => ({ ...previous, status: 'error', error: getErrorMessage(error) }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.page, params.search, params.category, params.status, updateParams]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const togglePublished = async (item) => {
+    setBusyId(item.id);
+    try {
+      const result = await setAdminGalleryStatus(item.id, item.status === 'published' ? 'draft' : 'published');
+      const updated = result.data.item;
+      setState((previous) => ({ ...previous, items: previous.items.map((i) => (i.id === updated.id ? { ...i, ...updated } : i)) }));
+      setNotice({ type: 'success', message: result.message });
+    } catch (error) {
+      setNotice({ type: 'error', message: getErrorMessage(error) });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      const result = await deleteAdminGalleryItem(toDelete.id);
+      const message = `“${toDelete.title}” was deleted.`;
+      setNotice(result.warnings?.length ? { type: 'warning', message: `${message} ${result.warnings.join(' ')}` } : { type: 'success', message });
+      const deletedId = toDelete.id;
+      setState((previous) => ({ ...previous, items: previous.items.filter((item) => item.id !== deletedId) }));
+      setToDelete(null);
+      load();
+    } catch (error) {
+      setNotice({ type: 'error', message: getErrorMessage(error) });
+      setToDelete(null);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const filtersActive = Boolean(params.search || params.category || params.status);
+  const { items, pagination } = state;
+
+  return (
+    <>
+      <AdminPageHeader eyebrow="Content" title="Gallery" description="Upload, organise and publish the photos shown on the website’s Gallery page.">
+        <Link to="/admin/gallery/new" className="btn-primary min-h-11 px-5">
+          <Plus className="h-4 w-4" aria-hidden="true" /> Add image
+        </Link>
+      </AdminPageHeader>
+
+      {notice && (
+        <AdminNotice type={notice.type} onDismiss={() => setNotice(null)} className="mt-8">
+          {notice.message}
+        </AdminNotice>
+      )}
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_200px_180px_auto]">
+        <label className="relative sm:col-span-2 lg:col-span-1">
+          <span className="sr-only">Search gallery</span>
+          <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-stone" aria-hidden="true" />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(event) => setSearchInput(event.target.value)}
+            placeholder="Search title or location"
+            maxLength={100}
+            className="input-field pl-11"
+          />
+        </label>
+        <label>
+          <span className="sr-only">Filter by category</span>
+          <select value={params.category} onChange={(event) => updateParams({ category: event.target.value })} className="input-field">
+            <option value="">All categories</option>
+            {GALLERY_CATEGORY_OPTIONS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Filter by status</span>
+          <select value={params.status} onChange={(event) => updateParams({ status: event.target.value })} className="input-field">
+            <option value="">All statuses</option>
+            <option value="published">Published</option>
+            <option value="draft">Drafts</option>
+          </select>
+        </label>
+        {filtersActive && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchInput('');
+              updateParams({ search: '', category: '', status: '' });
+            }}
+            className="min-h-11 px-3 text-xs tracking-[0.16em] text-stone uppercase underline-offset-4 hover:text-ink hover:underline"
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
+
+      <section aria-label="Gallery list" aria-busy={state.status === 'loading'} className="mt-6">
+        {state.status === 'loading' && items.length === 0 && <Loader className="border border-sand bg-white py-16" label="Loading gallery" />}
+
+        {state.status === 'error' && (
+          <ErrorFallback title="Gallery could not be loaded" message={state.error} onRetry={load} className="border border-sand bg-white py-12" />
+        )}
+
+        {state.status === 'ready' && pagination && items.length === 0 && (
+          <div className="flex flex-col items-center border border-dashed border-taupe bg-white px-6 py-16 text-center">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-gold/10 text-bronze">
+              <Images className="h-6 w-6" aria-hidden="true" />
+            </span>
+            {filtersActive ? (
+              <>
+                <h2 className="mt-5 font-display text-3xl">No images match these filters</h2>
+                <p className="mt-3 text-sm text-stone">Try a different search or clear the filters.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-5 font-display text-3xl">No gallery images yet</h2>
+                <p className="mt-3 max-w-md text-sm text-stone">
+                  Add your first photo. Until an image is published, the website’s Gallery keeps showing the labelled inspiration images.
+                </p>
+                <Link to="/admin/gallery/new" className="btn-primary mt-8">
+                  <Plus className="h-4 w-4" aria-hidden="true" /> Add image
+                </Link>
+              </>
+            )}
+          </div>
+        )}
+
+        {items.length > 0 && state.status !== 'error' && (
+          <>
+            <p className="mb-3 text-sm text-stone" aria-live="polite">
+              {pagination.total} image{pagination.total === 1 ? '' : 's'}
+              {state.status === 'loading' && ' · updating…'}
+            </p>
+            <div className="hidden border-x border-t border-sand bg-paper px-4 py-3 text-[0.65rem] tracking-[0.2em] text-stone uppercase lg:grid lg:grid-cols-[96px_minmax(0,1fr)_120px_110px_100px_auto] lg:gap-4">
+              <span>Image</span>
+              <span>Title</span>
+              <span>Category</span>
+              <span>Status</span>
+              <span>Updated</span>
+              <span className="text-right">Actions</span>
+            </div>
+            <ul className={`divide-y divide-sand border border-sand bg-white transition-opacity ${state.status === 'loading' ? 'opacity-60' : ''}`}>
+              {items.map((item) => {
+                const busy = busyId === item.id;
+                const published = item.status === 'published';
+                return (
+                  <li
+                    key={item.id}
+                    className="grid grid-cols-[96px_minmax(0,1fr)] items-center gap-x-4 gap-y-3 p-4 lg:grid-cols-[96px_minmax(0,1fr)_120px_110px_100px_auto]"
+                  >
+                    <ResponsiveImage
+                      image={cloudinaryImage(item.image, item.alt || item.title)}
+                      ratio={4 / 3}
+                      widths={[160, 320]}
+                      sizes="96px"
+                      className="w-24 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-ink">{item.title}</p>
+                      <p className="mt-1 truncate text-xs text-stone">
+                        {item.location || (item.alt ? `Alt: ${item.alt}` : 'No alt text yet')}
+                      </p>
+                      <div className="mt-2 flex flex-wrap items-center gap-2 lg:hidden">
+                        <StatusBadge status={item.status} />
+                        <span className="text-xs text-stone">
+                          {getGalleryCategoryLabel(item.category)} · {formatDate(item.updatedAt)}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="hidden text-sm text-ink lg:block">{getGalleryCategoryLabel(item.category)}</span>
+                    <span className="hidden lg:block">
+                      <StatusBadge status={item.status} />
+                    </span>
+                    <span className="hidden text-sm text-stone lg:block">{formatDate(item.updatedAt)}</span>
+                    <div className="col-span-2 flex items-center justify-end gap-1 border-t border-sand pt-3 lg:col-span-1 lg:border-0 lg:pt-0">
+                      <button
+                        type="button"
+                        onClick={() => togglePublished(item)}
+                        disabled={busy}
+                        className={actionButton}
+                        title={published ? 'Unpublish (move to drafts)' : 'Publish'}
+                      >
+                        {published ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                        <span className="sr-only">
+                          {published ? 'Unpublish' : 'Publish'} {item.title}
+                        </span>
+                      </button>
+                      <Link to={`/admin/gallery/${item.id}/edit`} className={actionButton} title="Edit">
+                        <Pencil className="h-4 w-4" aria-hidden="true" />
+                        <span className="sr-only">Edit {item.title}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => setToDelete(item)}
+                        disabled={busy}
+                        className={`${actionButton} hover:text-red-700`}
+                        title="Delete"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        <span className="sr-only">Delete {item.title}</span>
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="mt-6">
+              <Pagination
+                page={pagination.page}
+                totalPages={pagination.totalPages}
+                onChange={(page) => updateParams({ page })}
+                disabled={state.status === 'loading'}
+              />
+            </div>
+          </>
+        )}
+      </section>
+
+      <ConfirmDialog
+        open={Boolean(toDelete)}
+        title={`Delete “${toDelete?.title ?? ''}”?`}
+        confirmLabel="Delete image"
+        busy={deleting}
+        onConfirm={confirmDelete}
+        onCancel={() => setToDelete(null)}
+      >
+        This permanently removes the gallery item and its image from image storage. This cannot be undone.
+        {toDelete?.status === 'published' && ' It will disappear from the website immediately.'}
+      </ConfirmDialog>
+    </>
+  );
+}

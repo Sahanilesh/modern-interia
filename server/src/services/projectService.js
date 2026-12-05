@@ -2,12 +2,10 @@ import mongoose from 'mongoose';
 import { CLOUDINARY_FOLDERS } from '../config/cloudinary.js';
 import { Project, projectImageIds } from '../models/Project.js';
 import { AppError } from '../utils/AppError.js';
-import { logger } from '../utils/logger.js';
 import { escapeRegex, RESERVED_SLUGS, slugify } from '../utils/slug.js';
-import { imageStorage } from './imageStorage.js';
+import { destroyImages, discardUploads, uploadFiles, validationErrorToAppError } from './imageUploads.js';
 
 const PROJECT_FOLDER_PREFIX = `${CLOUDINARY_FOLDERS.projects}/`;
-const UPLOAD_CONCURRENCY = 3;
 
 const notFound = () => new AppError(404, 'Project not found.');
 
@@ -45,72 +43,10 @@ async function assertSlugAvailable(slug, excludeId) {
 const isSlugConflict = (err) => err?.code === 11000 && (err.keyPattern?.slug || /slug/.test(err.message ?? ''));
 
 /* ------------------------------------------------------------------ */
-/* Cloudinary helpers                                                  */
+/* Cloudinary helpers (shared upload/delete logic in imageUploads.js)  */
 /* ------------------------------------------------------------------ */
 
-async function mapWithConcurrency(items, limit, fn) {
-  const results = new Array(items.length);
-  let next = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      results[index] = await fn(items[index], index);
-    }
-  });
-  await Promise.all(workers);
-  return results;
-}
-
-/**
- * Uploads files to the projects folder. All-or-nothing: if any upload fails,
- * the ones that succeeded are deleted again and a 502 is thrown, so a failed
- * save never leaves stray images behind.
- */
-async function uploadFiles(files) {
-  if (files.length === 0) return [];
-  const settled = await mapWithConcurrency(files, UPLOAD_CONCURRENCY, (file) =>
-    imageStorage.upload(file.buffer, { folder: CLOUDINARY_FOLDERS.projects }).then(
-      (image) => ({ ok: true, image }),
-      (error) => ({ ok: false, error }),
-    ),
-  );
-
-  const failed = settled.filter((r) => !r.ok);
-  const uploaded = settled.filter((r) => r.ok).map((r) => r.image);
-  if (failed.length > 0) {
-    if (failed[0].error instanceof AppError) {
-      await discardUploads(uploaded);
-      throw failed[0].error; // e.g. 503 storage not configured
-    }
-    logger.error(`Image upload failed (${failed.length} of ${files.length}): ${failed[0].error?.message ?? 'unknown error'}`);
-    await discardUploads(uploaded);
-    throw new AppError(502, 'Image upload failed. Nothing was saved. Please try again.');
-  }
-  return uploaded;
-}
-
-/** Best-effort removal of images uploaded during a request that did not complete. */
-async function discardUploads(images) {
-  if (images.length === 0) return;
-  const { failed } = await destroyImages(images.map((image) => image.publicId));
-  if (failed.length > 0) {
-    logger.warn(`Could not remove ${failed.length} unsaved upload(s) from Cloudinary: ${failed.join(', ')}`);
-  }
-}
-
-async function destroyImages(publicIds) {
-  const failed = [];
-  await mapWithConcurrency(publicIds, UPLOAD_CONCURRENCY, async (publicId) => {
-    try {
-      await imageStorage.destroy(publicId);
-    } catch (error) {
-      failed.push(publicId);
-      logger.warn(`Cloudinary delete failed for ${publicId}: ${error?.message ?? 'unknown error'}`);
-    }
-  });
-  return { deleted: publicIds.length - failed.length, failed };
-}
+const uploadProjectFiles = (files) => uploadFiles(files, CLOUDINARY_FOLDERS.projects);
 
 /**
  * Deletes images that are no longer used. Called only AFTER the database
@@ -234,11 +170,7 @@ function mapSaveError(err) {
   }
   // Model-level rules (e.g. "cover required to publish"): surface the reason itself,
   // so quick actions in the list show something more useful than "Validation failed."
-  if (err instanceof mongoose.Error.ValidationError) {
-    const details = Object.fromEntries(Object.entries(err.errors).map(([field, e]) => [field, e.message]));
-    const messages = Object.values(details);
-    return new AppError(400, messages.length === 1 ? messages[0] : 'Validation failed.', details);
-  }
+  if (err instanceof mongoose.Error.ValidationError) return validationErrorToAppError(err);
   return err;
 }
 
@@ -248,7 +180,7 @@ export async function createProject(input, files = {}) {
   if (requestedSlug) await assertSlugAvailable(requestedSlug);
 
   const plan = preparePlan({ coverPlan, imagesPlan, files, existingImages: new Map() });
-  const uploaded = await uploadFiles(plan.files);
+  const uploaded = await uploadProjectFiles(plan.files);
 
   try {
     const imageFields = plan.build(uploaded);
@@ -290,7 +222,7 @@ export async function updateProject(id, input, files = {}) {
 
   const previousIds = projectImageIds(project);
   const plan = preparePlan({ coverPlan, imagesPlan, files, existingImages: imagesById(project) });
-  const uploaded = await uploadFiles(plan.files);
+  const uploaded = await uploadProjectFiles(plan.files);
 
   try {
     for (const field of TEXT_FIELDS) {
