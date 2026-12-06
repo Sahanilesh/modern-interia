@@ -92,17 +92,14 @@ describe('protected /api/admin router', () => {
       modules.map((m) => m.key),
       ['projects', 'gallery', 'enquiries'],
     );
-    // Projects (Phase 3B) and gallery (Phase 3C) are built: real counts.
-    // The others are not built yet: null, never invented.
-    const [projects, gallery, ...unbuilt] = modules;
+    // Projects (Phase 3B), gallery (Phase 3C) and enquiries (Phase 3D) are built: real counts.
+    const [projects, gallery, enquiries] = modules;
     for (const built of [projects, gallery]) {
       assert.equal(built.available, true);
       assert.deepEqual([built.count, built.published, built.drafts], [0, 0, 0]);
     }
-    for (const module of unbuilt) {
-      assert.equal(module.available, false);
-      assert.equal(module.count, null, 'counts must be null until the module exists');
-    }
+    assert.deepEqual(enquiries, { key: 'enquiries', label: 'Enquiries', available: true, count: 0, new: 0 });
+    assert.equal(res.body.data.enquiries.total, 0);
 
     const raw = JSON.stringify(res.body);
     for (const forbidden of ['passwordHash', 'tokenVersion', 'singleton', '$2b$', 'test-only-secret', 'mongodb://']) {

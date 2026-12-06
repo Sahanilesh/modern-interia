@@ -1,6 +1,7 @@
 import { Database, FolderKanban, Images, Inbox, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
+import EnquiryOverview from '../../components/admin/enquiries/EnquiryOverview.jsx';
 import ErrorFallback from '../../components/common/ErrorFallback.jsx';
 import Loader from '../../components/common/Loader.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
@@ -111,6 +112,7 @@ function ContentSummary({ overview }) {
                 <p className="mt-6 font-display text-5xl leading-none">{module.count}</p>
                 <p className="mt-3 text-xs leading-relaxed text-stone">
                   {module.published !== undefined && `${module.published} published · ${module.drafts} draft${module.drafts === 1 ? '' : 's'} · `}
+                  {module.new !== undefined && `${module.new} new · `}
                   <Link to={`/admin/${module.key}`} className="text-bronze underline-offset-4 hover:underline">
                     Manage {module.label.toLowerCase()}
                   </Link>
@@ -176,7 +178,7 @@ function SystemStatus({ health, overview }) {
           <Row label="Image storage (Cloudinary)">
             {system ? (
               <StatusText tone={system.imageStorageConfigured ? 'neutral' : 'warn'}>
-                {system.imageStorageConfigured ? 'Settings present · used for project photos' : 'Not configured · photo uploads unavailable'}
+                {system.imageStorageConfigured ? 'Settings present · used for project and gallery photos' : 'Not configured · photo uploads unavailable'}
               </StatusText>
             ) : (
               '—'
@@ -243,10 +245,12 @@ export default function AdminOverviewPage() {
           <h2 id="content-heading" className="font-display text-2xl font-medium sm:text-3xl">
             Website content
           </h2>
-          <p className="text-xs text-stone">Real counts appear as each module is built.</p>
+          <p className="text-xs text-stone">Live counts from the database.</p>
         </div>
         <ContentSummary overview={overview} />
       </section>
+
+      {overview.data?.enquiries && <EnquiryOverview stats={overview.data.enquiries} refreshing={overview.status === 'loading'} />}
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <SystemStatus health={health} overview={overview} />

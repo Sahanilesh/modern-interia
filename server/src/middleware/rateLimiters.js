@@ -1,7 +1,8 @@
-import { rateLimit } from 'express-rate-limit';
+import { MemoryStore, rateLimit } from 'express-rate-limit';
 import { config } from '../config/env.js';
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
+const ONE_HOUR = 60 * 60 * 1000;
 const rateLimitMessage = (message) => ({ success: false, message });
 
 /** True for /api/admin and everything below it (path is relative to the /api mount). */
@@ -45,4 +46,26 @@ export const adminLimiter = rateLimit({
   legacyHeaders: false,
   identifier: 'admin',
   message: rateLimitMessage('Too many admin requests. Please wait a few minutes and try again.'),
+});
+
+/** Store for enquiryLimiter, exported so tests can reset it between cases. */
+export const enquiryLimiterStore = new MemoryStore();
+
+/**
+ * Strict limit for the public enquiry form (POST /api/enquiries): by default
+ * 5 accepted submissions per hour per IP (ENQUIRY_RATE_LIMIT_MAX). Rejected
+ * submissions (validation errors) are not counted, so a visitor fixing a typo
+ * is not locked out; the general apiLimiter still caps those.
+ */
+export const enquiryLimiter = rateLimit({
+  windowMs: ONE_HOUR,
+  limit: config.rateLimits.enquiryMax,
+  skipFailedRequests: true,
+  store: enquiryLimiterStore,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  identifier: 'enquiries',
+  message: rateLimitMessage(
+    'You have sent several enquiries in a short time. Please try again later, or contact us on WhatsApp or by phone.',
+  ),
 });

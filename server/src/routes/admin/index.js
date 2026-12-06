@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { getOverview } from '../../controllers/admin/overviewController.js';
 import { adminLimiter } from '../../middleware/rateLimiters.js';
 import { requireAdmin } from '../../middleware/requireAdmin.js';
+import enquiryAdminRoutes from './enquiryAdminRoutes.js';
 import galleryAdminRoutes from './galleryAdminRoutes.js';
 import projectAdminRoutes from './projectAdminRoutes.js';
 
@@ -24,5 +25,6 @@ router.use(adminLimiter, requireAdmin);
 router.get('/overview', getOverview);
 router.use('/projects', projectAdminRoutes);
 router.use('/gallery', galleryAdminRoutes);
+router.use('/enquiries', enquiryAdminRoutes);
 
 export default router;

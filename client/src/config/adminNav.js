@@ -44,10 +44,9 @@ export const ADMIN_SECTIONS = [
     key: 'enquiries',
     label: 'Enquiries',
     to: '/admin/enquiries',
-    ready: false,
+    ready: true,
     description: 'Read, track and follow up on enquiries sent through the website contact form.',
-    currently:
-      'The contact form currently hands enquiries off to WhatsApp or email. Nothing is stored on the server yet.',
+    currently: 'Enquiries sent through the website contact form are saved here.',
   },
   {
     key: 'testimonials',

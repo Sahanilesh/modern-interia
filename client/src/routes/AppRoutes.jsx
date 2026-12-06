@@ -24,6 +24,8 @@ const AdminProjectsPage = lazy(() => import('../pages/admin/AdminProjectsPage.js
 const AdminProjectFormPage = lazy(() => import('../pages/admin/AdminProjectFormPage.jsx'));
 const AdminGalleryPage = lazy(() => import('../pages/admin/AdminGalleryPage.jsx'));
 const AdminGalleryFormPage = lazy(() => import('../pages/admin/AdminGalleryFormPage.jsx'));
+const AdminEnquiriesPage = lazy(() => import('../pages/admin/AdminEnquiriesPage.jsx'));
+const AdminEnquiryDetailPage = lazy(() => import('../pages/admin/AdminEnquiryDetailPage.jsx'));
 
 export default function AppRoutes() {
   return (
@@ -51,7 +53,9 @@ export default function AppRoutes() {
               <Route path="gallery" element={<AdminGalleryPage />} />
               <Route path="gallery/new" element={<AdminGalleryFormPage />} />
               <Route path="gallery/:id/edit" element={<AdminGalleryFormPage />} />
-              {/* Sections not built yet (services, enquiries, ...) show a "Coming soon" page.
+              <Route path="enquiries" element={<AdminEnquiriesPage />} />
+              <Route path="enquiries/:id" element={<AdminEnquiryDetailPage />} />
+              {/* Sections not built yet (services, testimonials, ...) show a "Coming soon" page.
                   Unknown sections redirect to /admin. See config/adminNav.js. */}
               <Route path=":section" element={<AdminComingSoonPage />} />
             </Route>
