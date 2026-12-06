@@ -2,19 +2,22 @@ import mongoose from 'mongoose';
 import { isCloudinaryConfigured } from '../../config/cloudinary.js';
 import { GalleryItem } from '../../models/GalleryItem.js';
 import { Project } from '../../models/Project.js';
+import { getEnquiryStats } from '../../services/enquiryService.js';
 
 /**
  * GET /api/admin/overview: real data for the dashboard landing page.
- * Modules that are not built yet report `available: false` and `count: null`
- * (never a made-up number). Never returns secrets: only whether Cloudinary
- * settings are present, not their values.
+ * Every module reports real counts from MongoDB (a module that is not built
+ * yet would report `available: false` and `count: null`, never a made-up
+ * number). Never returns secrets: only whether Cloudinary settings are
+ * present, not their values.
  */
 export async function getOverview(req, res) {
-  const [total, published, galleryTotal, galleryPublished] = await Promise.all([
+  const [total, published, galleryTotal, galleryPublished, enquiries] = await Promise.all([
     Project.countDocuments(),
     Project.countDocuments({ status: 'published' }),
     GalleryItem.countDocuments(),
     GalleryItem.countDocuments({ status: 'published' }),
+    getEnquiryStats(),
   ]);
 
   res.status(200).json({
@@ -36,8 +39,10 @@ export async function getOverview(req, res) {
           published: galleryPublished,
           drafts: galleryTotal - galleryPublished,
         },
-        { key: 'enquiries', label: 'Enquiries', available: false, count: null },
+        { key: 'enquiries', label: 'Enquiries', available: true, count: enquiries.total, new: enquiries.byStatus.new },
       ],
+      // Enquiry statistics for the dashboard: counts per status, latest enquiries, 14-day trend.
+      enquiries,
     },
   });
 }

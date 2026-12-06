@@ -45,6 +45,8 @@ export const config = Object.freeze({
   rateLimits: Object.freeze({
     // Requests per 15 minutes per IP to /api/admin/* (separate from the general API limit).
     adminMax: Number.parseInt(read('ADMIN_RATE_LIMIT_MAX') ?? '600', 10),
+    // Accepted website enquiries per hour per IP (POST /api/enquiries).
+    enquiryMax: Number.parseInt(read('ENQUIRY_RATE_LIMIT_MAX') ?? '5', 10),
   }),
   clientUrls,
   cookie: Object.freeze({
@@ -91,6 +93,10 @@ export function assertServerConfig() {
 
   if (!Number.isInteger(config.rateLimits.adminMax) || config.rateLimits.adminMax < 1) {
     problems.push('ADMIN_RATE_LIMIT_MAX must be a positive whole number.');
+  }
+
+  if (!Number.isInteger(config.rateLimits.enquiryMax) || config.rateLimits.enquiryMax < 1) {
+    problems.push('ENQUIRY_RATE_LIMIT_MAX must be a positive whole number.');
   }
 
   if (config.isProduction && config.clientUrls.some((url) => !url.startsWith('https://'))) {

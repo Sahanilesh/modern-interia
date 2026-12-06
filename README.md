@@ -4,13 +4,14 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 3C complete (gallery management).**
+> **Status: Phase 3D complete (enquiry management).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
 > - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
 > - Phase 3B added projects management: a Project model, public and admin APIs, server-side Cloudinary uploads, admin list and form pages, and public Projects, project detail and homepage featured sections driven by the API.
 > - Phase 3C added gallery management: a GalleryItem model, public and admin APIs, uploads to their own Cloudinary folder, admin list and form pages, and a public Gallery page driven by the API.
-> - Coming next: services, enquiries, testimonials and settings management (see the Roadmap below).
+> - Phase 3D added enquiry management: the contact form now saves enquiries through a protected public API, and admins can search, filter, track, annotate and follow up on them, with enquiry statistics on the Overview.
+> - Coming next: services, testimonials and settings management (see the Roadmap below).
 
 ---
 
@@ -208,13 +209,13 @@ All stock photos are **inspiration images from Unsplash**, not Modern Interia pr
 
 ### Contact form
 
-The enquiry API does not exist yet; it is planned for a later phase. Until then:
+The form saves enquiries through `POST /api/enquiries` (see "Enquiry management" below).
 
-- The form validates every field.
-- When submitted, it **does not send anything**. It clearly says online submission is coming soon.
-- It offers **Send via WhatsApp** and **Send via Email** buttons, which open a message pre-filled with the visitor's details.
-
-To connect it later, build `POST /api/enquiries` and set `enquiryApiEnabled: true` in `client/src/config/site.js`. The form will then call `submitEnquiry()` in `client/src/services/enquiryService.js`.
+- Fields: full name, phone number, email (optional), service required, project location, and message / project requirements. Required fields are marked, and every field is validated inline before anything is sent.
+- The success message appears **only after the server has saved the enquiry**. While it is saving, the button shows "Sending…" and further submits are ignored.
+- If sending fails (no connection, server or database problem, too many submissions), the form says clearly that the enquiry was **not** sent, keeps everything typed, and offers **Send via WhatsApp** and **Send via Email** with the details pre-filled.
+- Server-side field errors are shown next to the matching field.
+- Calling, WhatsApp and email remain available on the page as alternative contact methods.
 
 ## Admin dashboard (Phase 3A)
 
@@ -222,10 +223,11 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 | Section | URL | Status |
 | ------- | --- | ------ |
-| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project and gallery counts (total, published, drafts). The enquiry count shows "—" until that module exists |
+| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project and gallery counts (total, published, drafts), and enquiry statistics (see "Enquiry management") |
 | Projects | `/admin/projects` | **Working.** See "Projects management" below |
 | Gallery | `/admin/gallery` | **Working.** See "Gallery management" below |
-| Services, Enquiries, Testimonials, Settings | `/admin/services` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
+| Enquiries | `/admin/enquiries` | **Working.** See "Enquiry management" below |
+| Services, Testimonials, Settings | `/admin/services` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
 
 - If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
 - To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
@@ -267,10 +269,40 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 **Images:** gallery uploads use the same server-side pipeline as projects (memory-only upload, MIME + real-content checks, JPEG/PNG/WebP, 5 MB, scaled to at most 2560 px) but go to their own folder, `modern-interia/gallery`. On save: validate → upload → save (409 on a conflicting edit; the new upload is removed) → only then delete the replaced image. Gallery operations only ever delete ids under `modern-interia/gallery/` that no other gallery item uses; project operations only ever delete ids under `modern-interia/projects/`. Neither module can delete the other's images. The shared upload/delete helpers are in `server/src/services/imageUploads.js`.
 
+## Enquiry management (Phase 3D)
+
+**Stored data (`Enquiry` model):** customer name, phone (normalised, e.g. `+919876543210`), email (optional, lower-case), service, project location, message, status, internal admin notes, source (`website`), first-contacted time, and created/updated times. Nothing else is stored: no IP address, browser details, passwords, payment details or documents.
+
+**Services:** the nine services on the website plus "Other". Values are the service slugs (`home-interiors`, `modular-kitchens`, ...), defined in `server/src/constants/enquiry.js` and `client/src/config/enquiry.js`; a test fails if they differ from each other or from `client/src/data/services.js`.
+
+**Statuses:** `new` → `contacted` → `in_progress` → `converted`, or `closed`. Any status can be changed to any other (for example reopening a closed enquiry). The first move to contacted / in progress / converted records the first-contact time.
+
+**Public endpoint protection (`POST /api/enquiries`):**
+
+- Strict validation; unknown fields are rejected, so visitors cannot set `status`, `adminNotes` or anything internal. Text is trimmed and HTML/control characters are removed. Messages with more than two links are rejected as spam.
+- Rate limit: 5 **accepted** enquiries per hour per IP (`ENQUIRY_RATE_LIMIT_MAX`), on top of the general API limit. Rejected submissions don't count, so a visitor fixing a typo isn't locked out.
+- Bodies over 10 KB are rejected. Browser submissions from other websites are rejected by the Origin check.
+- Honeypot: a hidden `website` field. If it is filled in, the response looks like a normal success but nothing is saved.
+- Duplicates: an identical enquiry (same phone, service and message) within 10 minutes is not saved again; the visitor still sees the success message.
+- Database failures return a safe 503 message. Database errors and stack traces are never sent to visitors.
+- No enquiry data can be read through any public endpoint.
+
+**List (`/admin/enquiries`):** customer, phone, email, service, location, status and date, newest first. Search (name, email, phone in any format), status, service and date-range filters, pagination, and a Refresh button. Filters are kept in the URL. Row actions: view, call, WhatsApp.
+
+**Detail (`/admin/enquiries/:id`):** all customer details and the full message.
+
+- Status buttons for the current stage: Mark as contacted, Move to in progress, Mark as converted, Close enquiry, Reopen.
+- Internal notes (admin-only, up to 2000 characters). If the enquiry was changed in another tab, saving is refused with a "Reload" option instead of overwriting.
+- Follow up: **Open WhatsApp chat** opens `wa.me/<customer number>` with a suggested greeting. Nothing is sent automatically, and notes are never included. Call and email links are also provided.
+- Delete (with confirmation) only for **new** or **closed** enquiries. Active and converted enquiries must be closed first; the server enforces this too.
+
+**Overview:** totals per status (each tile opens the filtered list), the five most recent enquiries, and a 14-day enquiries-per-day bar chart (India time). All of this comes from one database aggregation.
+
+The API never sends emails, SMS or WhatsApp messages.
+
 ## Roadmap
 
 - **Next:** services, testimonials and business settings.
-- **Enquiries:** API for the contact form, plus enquiry management in the dashboard.
 
 ## API
 
@@ -291,7 +323,6 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 | PATCH | `/api/admin/projects/:id/status` | admin cookie | Body `{ status: "draft" \| "published" }`. Publishing requires a cover image |
 | PATCH | `/api/admin/projects/:id/featured` | admin cookie | Body `{ featured: true \| false }` |
 | DELETE | `/api/admin/projects/:id` | admin cookie | Deletes the project, then its images |
-
 | GET | `/api/gallery` | none | Published gallery images only. Query: `page`, `limit` (≤48, default 12), `category`, `sort` (`displayOrder`, `publishedAt`, `title`) |
 | GET | `/api/admin/gallery` | admin cookie | All gallery items. Query: `page`, `limit` (≤50), `search`, `category`, `status`, `sort` (`updatedAt`, `createdAt`, `title`, `displayOrder`) |
 | GET | `/api/admin/gallery/:id` | admin cookie | One gallery item (any status) |
@@ -300,8 +331,14 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 | PATCH | `/api/admin/gallery/:id/status` | admin cookie | Body `{ status: "draft" \| "published" }`. Publishing requires alt text |
 | PATCH | `/api/admin/gallery/:id/order` | admin cookie | Body `{ displayOrder: 0-9999 }` |
 | DELETE | `/api/admin/gallery/:id` | admin cookie | Deletes the item, then its image |
+| POST | `/api/enquiries` | none, rate-limited | Body `{ customerName, phone, email?, service, location, message }` (strict). Returns `201` with a confirmation message once saved (`200` for a duplicate resubmission). Never returns the stored record |
+| GET | `/api/admin/enquiries` | admin cookie | Query: `page`, `limit` (≤50, default 20), `search` (name, email, phone), `status`, `service`, `from`/`to` (ISO date-times, inclusive), `sort` (`createdAt` default newest first, `updatedAt`, `customerName`). Rows omit the message and notes |
+| GET | `/api/admin/enquiries/:id` | admin cookie | Full enquiry, including message, notes and `version` |
+| PATCH | `/api/admin/enquiries/:id/status` | admin cookie | Body `{ status, version? }`. A stale `version` returns `409` |
+| PATCH | `/api/admin/enquiries/:id/notes` | admin cookie | Body `{ adminNotes, version }` (`version` required; `409` if the enquiry changed since it was loaded) |
+| DELETE | `/api/admin/enquiries/:id` | admin cookie | Only for `new` or `closed` enquiries; otherwise `409` |
 
-Admin write responses are `{ success, message, data: { project | item }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
+Admin write responses are `{ success, message, data: { project | item | enquiry }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
 
 All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 
@@ -372,4 +409,5 @@ Production checklist:
 - If the server crashes after uploading new images but before saving the project, those images stay in Cloudinary unused (nothing deletes them automatically). Look in the `modern-interia/projects` folder for images not used by any project if this ever happens.
 - Image deletion failures (for example Cloudinary unavailable) leave the old image in Cloudinary; the save still succeeds and the admin sees a warning.
 - Both points above apply to gallery images too (folder `modern-interia/gallery`).
-- The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out.
+- The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out. This matters most for the enquiry form limit on serverless hosting (e.g. Vercel), where each instance keeps its own count.
+- Enquiry spam protection is basic (honeypot, rate limit, link limit, duplicate check, Origin check). Scripts that call the API directly without an Origin header are only limited by the rate limit. A CAPTCHA was deliberately not added.

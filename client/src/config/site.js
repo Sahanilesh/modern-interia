@@ -10,12 +10,6 @@ export const SITE = Object.freeze({
   email: 'moderninteria2001@gmail.com',
   defaultWhatsAppMessage:
     'Hello Modern Interia, I would like to discuss an interior project. Please share more details.',
-  /**
-   * The enquiry API (POST /api/enquiries) is built in Phase 4. Until then the
-   * contact form validates input but does NOT submit it; it offers WhatsApp and
-   * email hand-off instead. Set to true once the endpoint exists.
-   */
-  enquiryApiEnabled: false,
 });
 
 export const NAV_LINKS = Object.freeze([
