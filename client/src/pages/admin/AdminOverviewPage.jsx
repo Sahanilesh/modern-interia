@@ -1,4 +1,4 @@
-import { Database, FolderKanban, Images, Inbox, MessageSquareQuote, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Database, FolderKanban, Images, Inbox, MessageSquareQuote, RotateCcw, ShieldCheck, Wrench } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import EnquiryOverview from '../../components/admin/enquiries/EnquiryOverview.jsx';
@@ -10,7 +10,7 @@ import { usePageMeta } from '../../hooks/usePageMeta.js';
 import { fetchAdminOverview } from '../../services/adminService.js';
 import { fetchHealth } from '../../services/healthService.js';
 
-const MODULE_ICONS = { projects: FolderKanban, gallery: Images, enquiries: Inbox, testimonials: MessageSquareQuote };
+const MODULE_ICONS = { projects: FolderKanban, gallery: Images, enquiries: Inbox, testimonials: MessageSquareQuote, services: Wrench };
 const countLink = 'text-ink underline-offset-4 hover:text-bronze hover:underline';
 
 function greeting(date = new Date()) {
@@ -92,7 +92,7 @@ function ContentSummary({ overview }) {
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {modules.map((module) => {
         const Icon = MODULE_ICONS[module.key] ?? FolderKanban;
         return (
@@ -190,7 +190,7 @@ function SystemStatus({ health, overview }) {
           <Row label="Image storage (Cloudinary)">
             {system ? (
               <StatusText tone={system.imageStorageConfigured ? 'neutral' : 'warn'}>
-                {system.imageStorageConfigured ? 'Settings present · used for project and gallery photos' : 'Not configured · photo uploads unavailable'}
+                {system.imageStorageConfigured ? 'Settings present · used for project, gallery and service photos' : 'Not configured · photo uploads unavailable'}
               </StatusText>
             ) : (
               '—'

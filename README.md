@@ -4,7 +4,7 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 3E complete (testimonials management).**
+> **Status: Phase 3F complete (services management).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
 > - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
@@ -12,7 +12,8 @@ Website for Modern Interia, a premium interior design and contracting business i
 > - Phase 3C added gallery management: a GalleryItem model, public and admin APIs, uploads to their own Cloudinary folder, admin list and form pages, and a public Gallery page driven by the API.
 > - Phase 3D added enquiry management: the contact form now saves enquiries through a protected public API, and admins can search, filter, track, annotate and follow up on them, with enquiry statistics on the Overview.
 > - Phase 3E added testimonials management: a Testimonial model, public and admin APIs, admin list and form pages, a homepage testimonials section that shows published testimonials only, and testimonial counts on the Overview.
-> - Coming next: services and settings management (see the Roadmap below).
+> - Phase 3F added services management: a Service model, public and admin APIs, optional service photos in their own Cloudinary folder, admin list and form pages, and a Services page, homepage section and footer driven by the API (published services only), plus service counts on the Overview.
+> - Coming next: business settings management (see the Roadmap below).
 
 ---
 
@@ -41,13 +42,13 @@ ModernInteria/
 │   │   │   │               # SectionHeading, CtaBanner, Reveal, FilterBar, SampleBadge, InspirationNotice, ScrollManager
 │   │   │   ├── layout/     # Header, MobileMenu, Footer, WhatsAppButton
 │   │   │   ├── home/       # HomeHero, HomeIntro, ServicesPreview, FeaturedProjects, WhyChooseUs, ProcessSteps
-│   │   │   ├── services/   # ServiceDetail
+│   │   │   ├── services/   # ServiceDetail, ServiceImage (photo or plain panel)
 │   │   │   ├── projects/   # ProjectCard
 │   │   │   ├── gallery/    # GalleryGrid, Lightbox
 │   │   │   └── contact/    # ContactForm, ContactDetails
 │   │   ├── config/         # site.js (business details, nav, feature flags), adminNav.js (dashboard sections)
 │   │   ├── context/        # AuthContext (who is logged in, signs out on 401)
-│   │   ├── data/           # services.js, projects.js, gallery.js, company.js (website content)
+│   │   ├── data/           # projects.js, gallery.js (labelled samples), company.js (website content)
 │   │   ├── hooks/          # useAuth, useAsyncData, usePageMeta, useCategoryFilter, useFocusTrap, useBodyScrollLock
 │   │   ├── layouts/        # MainLayout (public), AdminLayout (auth state), AdminDashboardLayout (dashboard shell)
 │   │   ├── pages/          # Home, About, Services, Projects, Gallery, Contact, NotFound,
@@ -173,6 +174,8 @@ Stop either one with **Ctrl + C**. The API then shuts down gracefully.
 
 ```powershell
 cd server; npm test        # run backend tests (no Atlas needed)
+cd server; npm run seed-services             # add the nine initial services as drafts (see "Services management")
+cd server; npm run seed-services -- --publish  # same, but published
 cd client; npm run build   # production build into client/dist
 ```
 
@@ -188,9 +191,9 @@ cd server; node --test --test-concurrency=1 "tests/*.test.js"
 
 | Page | URL | Notes |
 | ---- | --- | ----- |
-| Home | `/` | Hero, introduction, services index, featured projects (from the API), why us, client testimonials (published only, from the API; hidden when there are none), process, CTA |
+| Home | `/` | Hero, introduction, services index (published services from the API: featured ones if any are featured, otherwise all; hidden when none are published), featured projects (from the API), why us, client testimonials (published only, from the API; hidden when there are none), process, CTA |
 | About | `/about` | Introduction, philosophy, residential & commercial focus, commitment, process |
-| Services | `/services` | All 9 services. Each has an anchor such as `/services#modular-kitchens` |
+| Services | `/services` | Published services from the API, in display order. Each has an anchor such as `/services#modular-kitchens`. With nothing published it says the service details are being updated and links to Contact. The footer lists the same published services |
 | Projects | `/projects` | Published projects from the API, category filter (shareable as `/projects?category=kitchen`), "Load more" |
 | Project detail | `/projects/:slug` | Description, category, location and a photo lightbox. Drafts and unknown slugs show "Project not found" |
 | Gallery | `/gallery` | Published gallery images from the API, category filter (`/gallery?category=kitchen`), "Load more" and a keyboard-accessible lightbox |
@@ -199,7 +202,7 @@ cd server; node --test --test-concurrency=1 "tests/*.test.js"
 ### Editing website content
 
 - **Business details** (phone, email, WhatsApp number, navigation): `client/src/config/site.js`
-- **Services text and images:** `client/src/data/services.js`
+- **Services:** managed in the admin dashboard (`/admin/services`); see "Services management" below
 - **Projects:** managed in the admin dashboard (`/admin/projects`). `client/src/data/projects.js` holds only the labelled inspiration samples shown while nothing is published
 - **Gallery:** managed in the admin dashboard (`/admin/gallery`). `client/src/data/gallery.js` holds only the labelled inspiration samples shown while nothing is published
 - **Process steps and "why us" points:** `client/src/data/company.js`
@@ -230,12 +233,13 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 | Section | URL | Status |
 | ------- | --- | ------ |
-| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project, gallery and testimonial counts (total, published, drafts; each count opens the filtered list), and enquiry statistics (see "Enquiry management") |
+| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project, gallery, testimonial and service counts (total, published, drafts; each count opens the filtered list), and enquiry statistics (see "Enquiry management") |
 | Projects | `/admin/projects` | **Working.** See "Projects management" below |
 | Gallery | `/admin/gallery` | **Working.** See "Gallery management" below |
 | Enquiries | `/admin/enquiries` | **Working.** See "Enquiry management" below |
 | Testimonials | `/admin/testimonials` | **Working.** See "Testimonials management" below |
-| Services, Settings | `/admin/services`, `/admin/settings` | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
+| Services | `/admin/services` | **Working.** See "Services management" below |
+| Settings | `/admin/settings` | **Coming soon** page. It explains what the module will do and where that content comes from today. It has no form and does not pretend to save anything |
 
 - If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
 - To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
@@ -281,7 +285,7 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 **Stored data (`Enquiry` model):** customer name, phone (normalised, e.g. `+919876543210`), email (optional, lower-case), service, project location, message, status, internal admin notes, source (`website`), first-contacted time, and created/updated times. Nothing else is stored: no IP address, browser details, passwords, payment details or documents.
 
-**Services:** the nine services on the website plus "Other". Values are the service slugs (`home-interiors`, `modular-kitchens`, ...), defined in `server/src/constants/enquiry.js` and `client/src/config/enquiry.js`; a test fails if they differ from each other or from `client/src/data/services.js`.
+**Services:** the nine services on the website plus "Other". Values are the service slugs (`home-interiors`, `modular-kitchens`, ...), defined in `server/src/constants/enquiry.js` and `client/src/config/enquiry.js`; a test fails if they differ from each other or from the initial services in `server/src/data/initialServices.js`. This list is fixed: services added later in the dashboard are not added to the contact form automatically, so visitors choose "Other" for them.
 
 **Statuses:** `new` → `contacted` → `in_progress` → `converted`, or `closed`. Any status can be changed to any other (for example reopening a closed enquiry). The first move to contacted / in progress / converted records the first-contact time.
 
@@ -324,9 +328,35 @@ The API never sends emails, SMS or WhatsApp messages.
 
 **Overview:** a Testimonials card with total, published and draft counts; the counts open the filtered list.
 
+## Services management (Phase 3F)
+
+**Stored data (`Service` model):** title, slug (used in `/services#<slug>`), short description, full description, category (optional free text such as Residential), scope-of-work items (up to 12), an optional cover image (Cloudinary URL, public id, size and alt text), status (`draft` / `published`), featured, display order, the first-published time, and created/updated times. Limits are in `server/src/constants/services.js` and `client/src/config/services.js`; a test fails if they differ.
+
+**Images:** optional. Uploads use the same server-side pipeline as projects and gallery (memory-only, MIME + real-content checks, JPEG/PNG/WebP, 5 MB) into the `modern-interia/services` folder. When an image is replaced or removed, the old one is deleted **after** the save succeeds, and only if it is in the services folder and no other service uses it. Until a photo is uploaded, the nine initial services show the same default (Unsplash) photos the site used before, listed in `client/src/data/serviceImages.js` and `client/IMAGE_CREDITS.md`; an uploaded photo always replaces the default. Services added later have no default and show a plain styled panel with their name until a photo is uploaded.
+
+**List (`/admin/services`):** thumbnail, title, featured star, anchor link and category, short description, display order, status and last update. Search (title and descriptions), status and featured filters, pagination and a Refresh button, all kept in the URL. Row actions: publish/unpublish, feature/unfeature, edit, delete (with confirmation).
+
+**Form (`/admin/services/new`, `/admin/services/:id/edit`):** all fields, scope items one per line (blank lines and duplicates are dropped), status, featured, display order and the cover image with alt text. The slug is generated from the title when left empty on creation; a slug already in use is reported next to the field. If the service is changed by another request while a save is in progress (for example during an image upload), the save is refused with `409` and the new upload is removed. A form left open in another tab is **not** detected: the last save wins. Leaving with unsaved changes asks for confirmation, and the Save button is disabled while saving.
+
+**Website:** the Services page, the homepage "What we do" section and the footer show **published services only**, ordered by display order and then title. The homepage lists featured services if any are featured, otherwise all published services.
+
+**Initial services (seed):** the nine services from the previous static website (Home, Office and Commercial Interiors, Custom Furniture, Sliding Windows, Aluminium Windows, Modular Kitchens, False Ceilings, Civil & Renovation Work) are in `server/src/data/initialServices.js`, with the same text as before and no photos.
+
+```powershell
+cd server
+npm run seed-services               # adds them as drafts (review, then publish in the dashboard)
+npm run seed-services -- --publish  # adds them already published
+```
+
+The script uses `MONGODB_URI` from `server/.env`. It only **adds** services whose slug does not exist yet; existing services, including ones edited in the dashboard, are never changed, so it is safe to run more than once. Note that a seeded service you deleted will be added again if you re-run it.
+
+> **Important after deploying Phase 3F:** service content now comes from the database. Until services are seeded **and published**, the live Services page shows "Our service details are being updated", the homepage services section is hidden and the footer shows a single "Our services" link. Until you upload real photos in the dashboard, the nine initial services keep their previous default photos.
+
+**Overview:** a Services card with total, published and draft counts; the counts open the filtered list.
+
 ## Roadmap
 
-- **Next:** services and business settings.
+- **Next:** business settings.
 
 ## API
 
@@ -371,8 +401,17 @@ The API never sends emails, SMS or WhatsApp messages.
 | PATCH | `/api/admin/testimonials/:id/featured` | admin cookie | Body `{ featured }` |
 | PATCH | `/api/admin/testimonials/:id/order` | admin cookie | Body `{ displayOrder }` (0–9999) |
 | DELETE | `/api/admin/testimonials/:id` | admin cookie | Deletes the testimonial; `404` if it does not exist |
+| GET | `/api/services` | none | Published services only (at most 100), ordered by display order then title. Query: `featured` (`true`/`false`) |
+| GET | `/api/admin/services` | admin cookie | Query: `page`, `limit` (≤50, default 12), `search` (title, short and full description), `status`, `featured`, `sort` (`displayOrder`, `title`, `updatedAt`, `createdAt`) |
+| GET | `/api/admin/services/:id` | admin cookie | One service with all fields |
+| POST | `/api/admin/services` | admin cookie | Create. JSON, or `multipart/form-data` with a `data` field (JSON: title, slug?, shortDescription, description?, category?, features?, coverImageAlt?, status?, featured?, displayOrder?) plus an optional `image` file. Duplicate slug returns `409` |
+| PATCH | `/api/admin/services/:id` | admin cookie | Partial update, same formats. An `image` file replaces the cover image; `removeCoverImage: true` removes it (not both). An empty update is rejected |
+| PATCH | `/api/admin/services/:id/status` | admin cookie | Body `{ status: "draft" \| "published" }` |
+| PATCH | `/api/admin/services/:id/featured` | admin cookie | Body `{ featured: true \| false }` |
+| PATCH | `/api/admin/services/:id/order` | admin cookie | Body `{ displayOrder }` (0–9999) |
+| DELETE | `/api/admin/services/:id` | admin cookie | Deletes the service, then its image |
 
-Admin write responses are `{ success, message, data: { project | item | enquiry | testimonial }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
+Admin write responses are `{ success, message, data: { project | item | enquiry | testimonial | service }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
 
 All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 
@@ -442,6 +481,6 @@ Production checklist:
 - Logging out signs out **all** devices (single admin, single token version). Per-device sessions would need a session collection.
 - If the server crashes after uploading new images but before saving the project, those images stay in Cloudinary unused (nothing deletes them automatically). Look in the `modern-interia/projects` folder for images not used by any project if this ever happens.
 - Image deletion failures (for example Cloudinary unavailable) leave the old image in Cloudinary; the save still succeeds and the admin sees a warning.
-- Both points above apply to gallery images too (folder `modern-interia/gallery`).
+- Both points above apply to gallery and service images too (folders `modern-interia/gallery` and `modern-interia/services`).
 - The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out. This matters most for the enquiry form limit on serverless hosting (e.g. Vercel), where each instance keeps its own count.
 - Enquiry spam protection is basic (honeypot, rate limit, link limit, duplicate check, Origin check). Scripts that call the API directly without an Origin header are only limited by the rate limit. A CAPTCHA was deliberately not added.

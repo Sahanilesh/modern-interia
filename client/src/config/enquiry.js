@@ -2,8 +2,9 @@
  * Enquiry options and rules shared by the contact form and the admin dashboard.
  *
  * Plain ESM with no imports on purpose: a server test loads this file and
- * checks it matches server/src/constants/enquiry.js and the service slugs in
- * src/data/services.js.
+ * checks it matches server/src/constants/enquiry.js and the slugs of the
+ * initial services (server/src/data/initialServices.js). Services added later
+ * in the dashboard are not in this list: enquiries for them use "Other".
  */
 export const ENQUIRY_SERVICE_OPTIONS = [
   { value: 'home-interiors', label: 'Home Interiors' },

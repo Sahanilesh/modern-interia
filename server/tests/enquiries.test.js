@@ -654,17 +654,17 @@ describe('GET /api/admin/overview (enquiry statistics)', () => {
 
   it('project and gallery counts are still reported', async () => {
     const { modules } = await overview();
-    assert.deepEqual(modules.map((m) => m.key), ['projects', 'gallery', 'enquiries', 'testimonials']);
+    assert.deepEqual(modules.map((m) => m.key), ['projects', 'gallery', 'enquiries', 'testimonials', 'services']);
     for (const m of modules.slice(0, 2)) assert.equal(m.available, true);
   });
 });
 
 /* ===================================================================== */
 describe('enquiry configuration', () => {
-  it('server, client and website service lists match', async () => {
+  it('server, client and initial service lists match', async () => {
     const { ENQUIRY_SERVICES, ENQUIRY_STATUSES, DELETABLE_ENQUIRY_STATUSES, ENQUIRY_LIMITS } = await import('../src/constants/enquiry.js');
     const client = await import(new URL('../../client/src/config/enquiry.js', import.meta.url));
-    const { SERVICES } = await import(new URL('../../client/src/data/services.js', import.meta.url));
+    const { INITIAL_SERVICES } = await import('../src/data/initialServices.js');
 
     assert.deepEqual(client.ENQUIRY_SERVICE_OPTIONS, ENQUIRY_SERVICES.map((s) => ({ ...s })));
     assert.deepEqual(client.ENQUIRY_STATUS_OPTIONS.map((s) => s.value), [...ENQUIRY_STATUSES]);
@@ -672,9 +672,9 @@ describe('enquiry configuration', () => {
     for (const key of ['customerName', 'email', 'location', 'message', 'messageMin', 'adminNotes']) {
       assert.equal(client.ENQUIRY_LIMITS[key], ENQUIRY_LIMITS[key], key);
     }
-    // Every service on the website can be chosen, with the same name.
+    // Every initial service (seeded into the database) can be chosen, with the same name.
     assert.deepEqual(
-      SERVICES.map((s) => ({ value: s.slug, label: s.title })),
+      INITIAL_SERVICES.map((s) => ({ value: s.slug, label: s.title })),
       ENQUIRY_SERVICES.filter((s) => s.value !== 'other').map((s) => ({ ...s })),
     );
   });

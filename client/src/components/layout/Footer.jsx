@@ -1,7 +1,7 @@
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { NAV_LINKS, SITE } from '../../config/site.js';
-import { SERVICES } from '../../data/services.js';
+import { usePublishedServices } from '../../hooks/usePublishedServices.js';
 import { mailtoHref, telHref, whatsappHref } from '../../utils/contactLinks.js';
 import Logo from '../common/Logo.jsx';
 
@@ -12,6 +12,9 @@ function FooterHeading({ children }) {
 const linkClass = 'text-sm text-ivory/70 transition-colors hover:text-ivory';
 
 export default function Footer() {
+  // Published services from the API (shared request); a plain link until they load.
+  const { services } = usePublishedServices();
+
   return (
     <footer className="on-dark bg-ink text-ivory">
       <div className="container-site grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10 lg:py-24">
@@ -43,13 +46,21 @@ export default function Footer() {
         <nav className="lg:col-span-3" aria-label="Services">
           <FooterHeading>Services</FooterHeading>
           <ul className="space-y-3">
-            {SERVICES.map((service) => (
-              <li key={service.slug}>
-                <Link to={`/services#${service.slug}`} className={linkClass}>
-                  {service.title}
+            {services.length > 0 ? (
+              services.map((service) => (
+                <li key={service.id}>
+                  <Link to={`/services#${service.slug}`} className={linkClass}>
+                    {service.title}
+                  </Link>
+                </li>
+              ))
+            ) : (
+              <li>
+                <Link to="/services" className={linkClass}>
+                  Our services
                 </Link>
               </li>
-            ))}
+            )}
           </ul>
         </nav>
 
