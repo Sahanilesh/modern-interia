@@ -13,8 +13,8 @@ import {
   getEnquiryServiceLabel,
   getEnquiryStatusLabel,
 } from '../../config/enquiry.js';
-import { SITE } from '../../config/site.js';
 import { usePageMeta } from '../../hooks/usePageMeta.js';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import {
   deleteAdminEnquiry,
   fetchAdminEnquiry,
@@ -60,9 +60,9 @@ function statusActions(enquiry) {
 }
 
 /** Suggested first WhatsApp message. Never includes internal notes. */
-function followUpMessage(enquiry) {
+function followUpMessage(enquiry, businessName) {
   const firstName = enquiry.customerName.split(' ')[0];
-  return `Hello ${firstName}, this is ${SITE.name}. Thank you for your enquiry about ${getEnquiryServiceLabel(
+  return `Hello ${firstName}, this is ${businessName}. Thank you for your enquiry about ${getEnquiryServiceLabel(
     enquiry.service,
   )}. When would be a good time to discuss your requirements?`;
 }
@@ -89,6 +89,7 @@ function Detail({ label, children }) {
 
 /** /admin/enquiries/:id: full enquiry, status changes, internal notes, follow-up and delete. */
 export default function AdminEnquiryDetailPage() {
+  const businessName = useSiteSettings().settings.business.businessName;
   const { id } = useParams();
   const navigate = useNavigate();
   const [state, setState] = useState({ status: 'loading', enquiry: null, error: '' });
@@ -209,7 +210,7 @@ export default function AdminEnquiryDetailPage() {
     );
   }
 
-  const whatsapp = customerWhatsappHref(enquiry.phone, followUpMessage(enquiry));
+  const whatsapp = customerWhatsappHref(enquiry.phone, followUpMessage(enquiry, businessName));
   const deletable = DELETABLE_ENQUIRY_STATUSES.includes(enquiry.status);
 
   return (

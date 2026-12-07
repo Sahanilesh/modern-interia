@@ -4,7 +4,7 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 3F complete (services management).**
+> **Status: Phase 3G complete (website settings and content management).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
 > - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
@@ -13,7 +13,8 @@ Website for Modern Interia, a premium interior design and contracting business i
 > - Phase 3D added enquiry management: the contact form now saves enquiries through a protected public API, and admins can search, filter, track, annotate and follow up on them, with enquiry statistics on the Overview.
 > - Phase 3E added testimonials management: a Testimonial model, public and admin APIs, admin list and form pages, a homepage testimonials section that shows published testimonials only, and testimonial counts on the Overview.
 > - Phase 3F added services management: a Service model, public and admin APIs, optional service photos in their own Cloudinary folder, admin list and form pages, and a Services page, homepage section and footer driven by the API (published services only), plus service counts on the Overview.
-> - Coming next: business settings management (see the Roadmap below).
+> - Phase 3G added website settings: business details, homepage hero, About introduction, social links, business hours, footer, SEO defaults, logo and favicon are edited in the dashboard and used across the website.
+> - All planned dashboard modules are now built (see the Roadmap below).
 
 ---
 
@@ -43,10 +44,11 @@ ModernInteria/
 │   │   │   ├── layout/     # Header, MobileMenu, Footer, WhatsAppButton
 │   │   │   ├── home/       # HomeHero, HomeIntro, ServicesPreview, FeaturedProjects, WhyChooseUs, ProcessSteps
 │   │   │   ├── services/   # ServiceDetail, ServiceImage (photo or plain panel)
+│   │   │   ├── contact/    # ContactForm, ContactDetails, BusinessHours
 │   │   │   ├── projects/   # ProjectCard
 │   │   │   ├── gallery/    # GalleryGrid, Lightbox
 │   │   │   └── contact/    # ContactForm, ContactDetails
-│   │   ├── config/         # site.js (business details, nav, feature flags), adminNav.js (dashboard sections)
+│   │   ├── config/         # site.js (navigation), defaultSettings.js + settings.js (website settings defaults and rules), adminNav.js
 │   │   ├── context/        # AuthContext (who is logged in, signs out on 401)
 │   │   ├── data/           # projects.js, gallery.js (labelled samples), company.js (website content)
 │   │   ├── hooks/          # useAuth, useAsyncData, usePageMeta, useCategoryFilter, useFocusTrap, useBodyScrollLock
@@ -176,6 +178,7 @@ Stop either one with **Ctrl + C**. The API then shuts down gracefully.
 cd server; npm test        # run backend tests (no Atlas needed)
 cd server; npm run seed-services             # add the nine initial services as drafts (see "Services management")
 cd server; npm run seed-services -- --publish  # same, but published
+cd server; npm run init-settings             # create the website settings from the current content (see "Website settings")
 cd client; npm run build   # production build into client/dist
 ```
 
@@ -191,17 +194,17 @@ cd server; node --test --test-concurrency=1 "tests/*.test.js"
 
 | Page | URL | Notes |
 | ---- | --- | ----- |
-| Home | `/` | Hero, introduction, services index (published services from the API: featured ones if any are featured, otherwise all; hidden when none are published), featured projects (from the API), why us, client testimonials (published only, from the API; hidden when there are none), process, CTA |
+| Home | `/` | Hero (text, buttons and optional photo from Settings > Homepage), introduction, services index (published services from the API: featured ones if any are featured, otherwise all; hidden when none are published), featured projects (from the API), why us, client testimonials (published only, from the API; hidden when there are none), process, CTA |
 | About | `/about` | Introduction, philosophy, residential & commercial focus, commitment, process |
 | Services | `/services` | Published services from the API, in display order. Each has an anchor such as `/services#modular-kitchens`. With nothing published it says the service details are being updated and links to Contact. The footer lists the same published services |
 | Projects | `/projects` | Published projects from the API, category filter (shareable as `/projects?category=kitchen`), "Load more" |
 | Project detail | `/projects/:slug` | Description, category, location and a photo lightbox. Drafts and unknown slugs show "Project not found" |
 | Gallery | `/gallery` | Published gallery images from the API, category filter (`/gallery?category=kitchen`), "Load more" and a keyboard-accessible lightbox |
-| Contact | `/contact` | Contact details and enquiry form. `/contact?service=false-ceilings` pre-selects the service |
+| Contact | `/contact` | Contact details and business hours (from Settings) and the enquiry form. `/contact?service=false-ceilings` pre-selects the service |
 
 ### Editing website content
 
-- **Business details** (phone, email, WhatsApp number, navigation): `client/src/config/site.js`
+- **Business details, homepage hero, About introduction, hours, social links, footer, SEO, logo and favicon:** the admin dashboard (`/admin/settings`); see "Website settings" below. Navigation links: `client/src/config/site.js`
 - **Services:** managed in the admin dashboard (`/admin/services`); see "Services management" below
 - **Projects:** managed in the admin dashboard (`/admin/projects`). `client/src/data/projects.js` holds only the labelled inspiration samples shown while nothing is published
 - **Gallery:** managed in the admin dashboard (`/admin/gallery`). `client/src/data/gallery.js` holds only the labelled inspiration samples shown while nothing is published
@@ -239,7 +242,7 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 | Enquiries | `/admin/enquiries` | **Working.** See "Enquiry management" below |
 | Testimonials | `/admin/testimonials` | **Working.** See "Testimonials management" below |
 | Services | `/admin/services` | **Working.** See "Services management" below |
-| Settings | `/admin/settings` | **Coming soon** page. It explains what the module will do and where that content comes from today. It has no form and does not pretend to save anything |
+| Settings | `/admin/settings` | **Working.** See "Website settings" below |
 
 - If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
 - To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
@@ -354,9 +357,41 @@ The script uses `MONGODB_URI` from `server/.env`. It only **adds** services whos
 
 **Overview:** a Services card with total, published and draft counts; the counts open the filtered list.
 
+## Website settings (Phase 3G)
+
+**One settings document.** All settings live in a single MongoDB document (`WebsiteSettings`, key `"site"`). The key has a unique index and cannot be changed, so a second settings document can never be created, even by two requests at the same time.
+
+**Sections and where they appear:**
+
+| Settings tab | Fields | Used on the website |
+| --- | --- | --- |
+| General | Business name, tagline, short description | Logo wordmark, page titles, footer tagline, About page introduction and description, WhatsApp/email greetings |
+| Homepage | Hero heading and subheading, description, primary and optional secondary button (text + link), optional hero photo with alt text | Homepage hero. Without a photo, the stock photo is shown with its “Inspiration image” label |
+| About | Small heading, heading, description (paragraphs), optional experience line, optional photo with alt text | “Who we are” section of the About page |
+| Contact & social | Business email, primary phone, WhatsApp number, alternate phone, street address, city, state, country, postal code; Instagram, Facebook, LinkedIn, YouTube and Pinterest links | Header, mobile menu, footer, Contact page, every call/email/WhatsApp button; social links in the footer (empty ones hidden) |
+| Business hours | Per day: open or closed, opening and closing time, optional note; plus “Show business hours on the website” | Contact page, only when shown is ticked |
+| Footer | Footer description, copyright text, closing banner heading and description | Footer; the “Let’s discuss your space” banner on several pages |
+| SEO | Default page title, default description, optional sharing (Open Graph) image | Homepage title and description, pages without their own description, link previews |
+| Branding | Logo, favicon | Header, footer and admin sidebar logo (otherwise the name wordmark); browser tab icon |
+
+**Initial settings.** Every field defaults to the content the website showed before Phase 3G (in `server/src/data/defaultSettings.js`, mirrored in `client/src/config/defaultSettings.js`; a test fails if they differ). Details the website never stated are left empty: street address, postal code, alternate phone, social links, business hours (hidden) and experience text. Nothing is invented. The settings document is created the first time the admin opens Settings, or with:
+
+```powershell
+cd server
+npm run init-settings
+```
+
+Running it again leaves existing settings exactly as they are. Until the document exists, the public API returns the built-in defaults (it never writes).
+
+**Saving.** Each card on the Settings page saves only its own fields with `PATCH /api/admin/settings/<section>`. On the server this is one atomic update of that section's fields, so saving one section can never reset another. All input is validated with strict schemas (unknown fields are rejected); text has HTML tags and control characters removed; button links must be pages of this website (`/contact`) or full `http(s)://` links; social links must be `https://` links on the platform's own domain; phone numbers must be valid Indian or international numbers; each open day needs an opening time before its closing time (overnight hours are not supported).
+
+**Images** (hero, About, sharing image, logo, favicon) use the shared upload pipeline (memory-only, real-content check, JPEG/PNG/WebP, 5 MB; favicon 1 MB) into `modern-interia/settings`. The size is read from the file before uploading: hero at least 1200 × 600 px, About 600 × 600, sharing image 600 × 315, logo 80 × 32, favicon square and at least 32 × 32. Replacing or removing a saved image asks for confirmation; the old image is deleted only after the save succeeds, only if it is in the settings folder, and only if no other settings field still uses it. If the image was changed elsewhere in the meantime, the save is refused (`409`) and the new upload is removed.
+
+**Website data layer.** The website loads `GET /api/settings` once per visit and shares it with every page. While it loads, or if it fails, the built-in defaults are shown, so contact links always work. The Settings page refreshes it after each save, so the admin sees changes straight away; other visitors see them on their next visit or page reload.
+
 ## Roadmap
 
-- **Next:** business settings.
+- All planned admin modules (projects, gallery, enquiries, testimonials, services and settings) are built.
 
 ## API
 
@@ -410,8 +445,11 @@ The script uses `MONGODB_URI` from `server/.env`. It only **adds** services whos
 | PATCH | `/api/admin/services/:id/featured` | admin cookie | Body `{ featured: true \| false }` |
 | PATCH | `/api/admin/services/:id/order` | admin cookie | Body `{ displayOrder }` (0–9999) |
 | DELETE | `/api/admin/services/:id` | admin cookie | Deletes the service, then its image |
+| GET | `/api/settings` | none | Public website settings (read-only; never creates anything). No ids, timestamps or Cloudinary public ids; images as `{ url, alt, width, height }`; business hours only when shown on the website |
+| GET | `/api/admin/settings` | admin cookie | All settings with image metadata. Creates them from the current website content if they do not exist yet |
+| PATCH | `/api/admin/settings/:section` | admin cookie | `business`, `homepage`, `about`, `social`, `business-hours`, `footer`, `seo` or `branding`. JSON, or `multipart/form-data` with a `data` field (JSON) plus the section's image files (`heroImage`, `aboutImage`, `ogImage`, `logo`, `favicon`). Only the fields sent change. Image flags: `removeHeroImage`, `removeAboutImage`, `removeOgImage`, `removeLogo`, `removeFavicon`; alt text: `heroImageAlt`, `aboutImageAlt`. An empty update is rejected |
 
-Admin write responses are `{ success, message, data: { project | item | enquiry | testimonial | service }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
+Admin write responses are `{ success, message, data: { project | item | enquiry | testimonial | service | settings }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
 
 All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 
@@ -481,6 +519,8 @@ Production checklist:
 - Logging out signs out **all** devices (single admin, single token version). Per-device sessions would need a session collection.
 - If the server crashes after uploading new images but before saving the project, those images stay in Cloudinary unused (nothing deletes them automatically). Look in the `modern-interia/projects` folder for images not used by any project if this ever happens.
 - Image deletion failures (for example Cloudinary unavailable) leave the old image in Cloudinary; the save still succeeds and the admin sees a warning.
-- Both points above apply to gallery and service images too (folders `modern-interia/gallery` and `modern-interia/services`).
+- Both points above apply to gallery, service and settings images too (folders `modern-interia/gallery`, `modern-interia/services` and `modern-interia/settings`).
+- Page titles, descriptions, the sharing image and the favicon are set by the browser after the page loads. Search engines that run JavaScript (such as Google) see them; link previews on WhatsApp and social media read the static `client/index.html`, which still holds the original title, description and favicon.
+- The contact form's service list is fixed (see "Enquiry management"); the WhatsApp and email greetings use the business name from the settings.
 - The rate limiter keeps its counts in memory, so they reset on restart and aren't shared between multiple server instances. Use a shared store such as Redis if you scale out. This matters most for the enquiry form limit on serverless hosting (e.g. Vercel), where each instance keeps its own count.
 - Enquiry spam protection is basic (honeypot, rate limit, link limit, duplicate check, Origin check). Scripts that call the API directly without an Origin header are only limited by the rate limit. A CAPTCHA was deliberately not added.

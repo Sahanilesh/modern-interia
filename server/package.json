@@ -13,6 +13,7 @@
     "start": "node src/server.js",
     "init-admin": "node src/scripts/initAdmin.js",
     "seed-services": "node src/scripts/seedServices.js",
+    "init-settings": "node src/scripts/initSettings.js",
     "test": "node --test --test-concurrency=1 tests/"
   },
   "dependencies": {

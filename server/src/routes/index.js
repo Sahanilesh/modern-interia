@@ -6,6 +6,7 @@ import galleryRoutes from './galleryRoutes.js';
 import healthRoutes from './healthRoutes.js';
 import projectRoutes from './projectRoutes.js';
 import serviceRoutes from './serviceRoutes.js';
+import settingsRoutes from './settingsRoutes.js';
 import testimonialRoutes from './testimonialRoutes.js';
 
 const router = Router();
@@ -18,6 +19,7 @@ router.use('/gallery', galleryRoutes);
 router.use('/enquiries', enquiryRoutes);
 router.use('/testimonials', testimonialRoutes);
 router.use('/services', serviceRoutes);
+router.use('/settings', settingsRoutes);
 
 // Admin-only routes: protected once, at router level (see routes/admin/index.js)
 router.use('/admin', adminRoutes);

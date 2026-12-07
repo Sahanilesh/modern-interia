@@ -5,9 +5,9 @@ import ResponsiveImage from '../components/common/ResponsiveImage.jsx';
 import Reveal from '../components/common/Reveal.jsx';
 import SectionHeading from '../components/common/SectionHeading.jsx';
 import ProcessSteps from '../components/home/ProcessSteps.jsx';
-import { SITE } from '../config/site.js';
 import { usePageMeta } from '../hooks/usePageMeta.js';
-import { unsplash } from '../utils/images.js';
+import { useSiteSettings } from '../hooks/useSiteSettings.js';
+import { cloudinaryImage, unsplash } from '../utils/images.js';
 
 const IMAGES = {
   hero: unsplash('1600210492486-724fe5c67fb0', 'Bright living room with a gallery wall, leather sofa and indoor plants'),
@@ -49,18 +49,20 @@ const FOCUS_AREAS = [
 ];
 
 export default function AboutPage() {
-  usePageMeta({
-    title: 'About Us',
-    description:
-      'Learn about Modern Interia, a Mumbai interior design and contracting studio creating functional, elegant interiors for homes and commercial spaces.',
-  });
+  const { settings } = useSiteSettings();
+  const { business, about } = settings;
+  usePageMeta({ title: 'About Us', description: business.shortDescription });
+  // Settings > About: the "Who we are" introduction. Without an uploaded photo the
+  // stock image is shown, labelled as inspiration.
+  const aboutImage = cloudinaryImage(about.aboutImage, `${business.businessName} interior`);
+  const paragraphs = about.aboutDescription.split(/\n{2,}/).filter(Boolean);
 
   return (
     <>
       <PageHero
-        eyebrow="About Modern Interia"
+        eyebrow={`About ${business.businessName}`}
         title="Thoughtful interiors, carefully built"
-        description={`An interior design and contracting studio in ${SITE.city}, creating spaces that are as practical as they are beautiful.`}
+        description={business.shortDescription}
         image={IMAGES.hero}
       />
 
@@ -68,22 +70,21 @@ export default function AboutPage() {
       <section className="section bg-ivory">
         <div className="container-site grid items-center gap-14 lg:grid-cols-12 lg:gap-12">
           <Reveal className="lg:col-span-6">
-            <SectionHeading eyebrow="Who we are" title="Design and contracting, brought together" />
+            <SectionHeading eyebrow={about.aboutSubheading || undefined} title={about.aboutHeading} />
             <div className="lead mt-8 space-y-5">
-              <p>
-                Modern Interia is an interior design and contracting business based in {SITE.location}. We work with homeowners
-                and businesses to plan, design and build interiors, from a single room to a complete space.
-              </p>
-              <p>
-                Our services cover the full journey of an interior project: civil and renovation work, false ceilings, sliding
-                and aluminium windows, modular kitchens and custom furniture. Because design and execution sit with one team,
-                ideas are carried through faithfully and coordination stays simple.
-              </p>
+              {paragraphs.map((paragraph, index) => (
+                <p key={`${index}-${paragraph.slice(0, 24)}`} className="whitespace-pre-line">
+                  {paragraph}
+                </p>
+              ))}
             </div>
+            {about.experienceText && (
+              <p className="mt-8 border-l-2 border-gold pl-5 font-display text-2xl leading-snug text-ink">{about.experienceText}</p>
+            )}
           </Reveal>
           <Reveal delay={150} className="lg:col-span-5 lg:col-start-8">
-            <ResponsiveImage image={IMAGES.intro} ratio={4 / 5} sizes="(min-width: 1024px) 40vw, 100vw" className="w-full" />
-            <p className="mt-4 text-[0.65rem] tracking-[0.2em] text-stone uppercase">Inspiration imagery</p>
+            <ResponsiveImage image={aboutImage ?? IMAGES.intro} ratio={4 / 5} sizes="(min-width: 1024px) 40vw, 100vw" className="w-full" />
+            {!aboutImage && <p className="mt-4 text-[0.65rem] tracking-[0.2em] text-stone uppercase">Inspiration imagery</p>}
           </Reveal>
         </div>
       </section>

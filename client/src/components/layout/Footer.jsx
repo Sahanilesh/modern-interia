@@ -1,8 +1,9 @@
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { NAV_LINKS, SITE } from '../../config/site.js';
+import { SOCIAL_PLATFORMS } from '../../config/settings.js';
+import { NAV_LINKS } from '../../config/site.js';
 import { usePublishedServices } from '../../hooks/usePublishedServices.js';
-import { mailtoHref, telHref, whatsappHref } from '../../utils/contactLinks.js';
+import { useBusinessContact, useSiteSettings } from '../../hooks/useSiteSettings.js';
 import Logo from '../common/Logo.jsx';
 
 function FooterHeading({ children }) {
@@ -14,17 +15,20 @@ const linkClass = 'text-sm text-ivory/70 transition-colors hover:text-ivory';
 export default function Footer() {
   // Published services from the API (shared request); a plain link until they load.
   const { services } = usePublishedServices();
+  const { settings } = useSiteSettings();
+  const contact = useBusinessContact();
+  const socialLinks = Object.entries(SOCIAL_PLATFORMS)
+    .map(([field, { label }]) => ({ label, url: settings.social[field] }))
+    .filter((link) => link.url);
 
   return (
     <footer className="on-dark bg-ink text-ivory">
       <div className="container-site grid gap-12 py-16 sm:grid-cols-2 lg:grid-cols-12 lg:gap-10 lg:py-24">
         <div className="sm:col-span-2 lg:col-span-4">
           <Logo light />
-          <p className="mt-6 max-w-xs font-display text-2xl leading-snug text-ivory/80 italic">{SITE.tagline}</p>
-          <p className="mt-6 max-w-sm text-sm leading-relaxed text-ivory/60">
-            Interior design and contracting for homes, offices and commercial spaces in {SITE.city}.
-          </p>
-          <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="btn-gold mt-8">
+          <p className="mt-6 max-w-xs font-display text-2xl leading-snug text-ivory/80 italic">{settings.business.tagline}</p>
+          <p className="mt-6 max-w-sm text-sm leading-relaxed text-ivory/60">{settings.footer.footerDescription}</p>
+          <a href={contact.whatsapp()} target="_blank" rel="noopener noreferrer" className="btn-gold mt-8">
             <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp Us
             <span className="sr-only">(opens in a new tab)</span>
           </a>
@@ -67,26 +71,41 @@ export default function Footer() {
         <div className="lg:col-span-3">
           <FooterHeading>Contact</FooterHeading>
           <address className="space-y-4 not-italic">
-            <a href={telHref()} className={`flex items-center gap-3 ${linkClass}`}>
+            <a href={contact.telHref} className={`flex items-center gap-3 ${linkClass}`}>
               <Phone className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-              {SITE.phoneDisplay}
+              {contact.phone}
             </a>
-            <a href={mailtoHref()} className={`flex items-center gap-3 break-all ${linkClass}`}>
+            <a href={contact.mailto()} className={`flex items-center gap-3 break-all ${linkClass}`}>
               <Mail className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-              {SITE.email}
+              {contact.email}
             </a>
             <p className="flex items-start gap-3 text-sm text-ivory/70">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" aria-hidden="true" />
-              {SITE.location}
+              {contact.address}
             </p>
           </address>
+
+          {socialLinks.length > 0 && (
+            <nav aria-label="Social media" className="mt-8">
+              <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                {socialLinks.map((link) => (
+                  <li key={link.label}>
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" className="link-underline text-xs text-ivory/80">
+                      {link.label}
+                      <span className="sr-only"> (opens in a new tab)</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
 
       <div className="border-t border-white/10">
         <div className="container-site flex flex-col gap-3 py-6 text-xs text-ivory/50 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {SITE.name}. All rights reserved.
+            © {new Date().getFullYear()} {settings.footer.copyrightText}
           </p>
           <p>Images labelled as inspiration are stock photographs, not completed client projects.</p>
         </div>

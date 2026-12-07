@@ -4,7 +4,7 @@ import { imageStorage } from './imageStorage.js';
 
 /**
  * Upload/delete helpers shared by every module that stores images in Cloudinary
- * (projects, gallery, services). Each module passes its OWN folder, and decides itself
+ * (projects, gallery, services, settings). Each module passes its OWN folder, and decides itself
  * which ids are safe to delete (see deleteUnused* in each service).
  */
 const CONCURRENCY = 3;
