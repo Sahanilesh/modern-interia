@@ -1,4 +1,4 @@
-import { Database, FolderKanban, Images, Inbox, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Database, FolderKanban, Images, Inbox, MessageSquareQuote, RotateCcw, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import EnquiryOverview from '../../components/admin/enquiries/EnquiryOverview.jsx';
@@ -10,7 +10,8 @@ import { usePageMeta } from '../../hooks/usePageMeta.js';
 import { fetchAdminOverview } from '../../services/adminService.js';
 import { fetchHealth } from '../../services/healthService.js';
 
-const MODULE_ICONS = { projects: FolderKanban, gallery: Images, enquiries: Inbox };
+const MODULE_ICONS = { projects: FolderKanban, gallery: Images, enquiries: Inbox, testimonials: MessageSquareQuote };
+const countLink = 'text-ink underline-offset-4 hover:text-bronze hover:underline';
 
 function greeting(date = new Date()) {
   const hour = date.getHours();
@@ -91,7 +92,7 @@ function ContentSummary({ overview }) {
   }
 
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {modules.map((module) => {
         const Icon = MODULE_ICONS[module.key] ?? FolderKanban;
         return (
@@ -111,7 +112,18 @@ function ContentSummary({ overview }) {
               <>
                 <p className="mt-6 font-display text-5xl leading-none">{module.count}</p>
                 <p className="mt-3 text-xs leading-relaxed text-stone">
-                  {module.published !== undefined && `${module.published} published · ${module.drafts} draft${module.drafts === 1 ? '' : 's'} · `}
+                  {module.published !== undefined && (
+                    <>
+                      <Link to={`/admin/${module.key}?status=published`} className={countLink}>
+                        {module.published} published
+                      </Link>
+                      {' · '}
+                      <Link to={`/admin/${module.key}?status=draft`} className={countLink}>
+                        {module.drafts} draft{module.drafts === 1 ? '' : 's'}
+                      </Link>
+                      {' · '}
+                    </>
+                  )}
                   {module.new !== undefined && `${module.new} new · `}
                   <Link to={`/admin/${module.key}`} className="text-bronze underline-offset-4 hover:underline">
                     Manage {module.label.toLowerCase()}

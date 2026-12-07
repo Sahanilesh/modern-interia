@@ -4,14 +4,15 @@
 
 Website for Modern Interia, a premium interior design and contracting business in Mumbai, Maharashtra, India. It is built on the MERN stack (MongoDB, Express, React, Node.js).
 
-> **Status: Phase 3D complete (enquiry management).**
+> **Status: Phase 3E complete (testimonials management).**
 > - Phase 1 delivered the foundation and secure single-admin authentication.
 > - Phase 2 added the full public website: Home, About, Services, Projects, Gallery and Contact.
 > - Phase 3A added server-side session revocation, a protected `/api/admin` router, request validation and the admin dashboard shell with a real Overview page.
 > - Phase 3B added projects management: a Project model, public and admin APIs, server-side Cloudinary uploads, admin list and form pages, and public Projects, project detail and homepage featured sections driven by the API.
 > - Phase 3C added gallery management: a GalleryItem model, public and admin APIs, uploads to their own Cloudinary folder, admin list and form pages, and a public Gallery page driven by the API.
 > - Phase 3D added enquiry management: the contact form now saves enquiries through a protected public API, and admins can search, filter, track, annotate and follow up on them, with enquiry statistics on the Overview.
-> - Coming next: services, testimonials and settings management (see the Roadmap below).
+> - Phase 3E added testimonials management: a Testimonial model, public and admin APIs, admin list and form pages, a homepage testimonials section that shows published testimonials only, and testimonial counts on the Overview.
+> - Coming next: services and settings management (see the Roadmap below).
 
 ---
 
@@ -175,13 +176,19 @@ cd server; npm test        # run backend tests (no Atlas needed)
 cd client; npm run build   # production build into client/dist
 ```
 
+If `npm test` fails to find the tests on your Node.js version (seen on Node 22, because of how the script passes the `tests/` folder), run the same tests with:
+
+```powershell
+cd server; node --test --test-concurrency=1 "tests/*.test.js"
+```
+
 ---
 
 ## Public website (Phase 2)
 
 | Page | URL | Notes |
 | ---- | --- | ----- |
-| Home | `/` | Hero, introduction, services index, featured projects (from the API), why us, process, CTA |
+| Home | `/` | Hero, introduction, services index, featured projects (from the API), why us, client testimonials (published only, from the API; hidden when there are none), process, CTA |
 | About | `/about` | Introduction, philosophy, residential & commercial focus, commitment, process |
 | Services | `/services` | All 9 services. Each has an anchor such as `/services#modular-kitchens` |
 | Projects | `/projects` | Published projects from the API, category filter (shareable as `/projects?category=kitchen`), "Load more" |
@@ -223,11 +230,12 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 | Section | URL | Status |
 | ------- | --- | ------ |
-| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project and gallery counts (total, published, drafts), and enquiry statistics (see "Enquiry management") |
+| Overview | `/admin` | **Working.** Welcome message, account details, live API/database status, real project, gallery and testimonial counts (total, published, drafts; each count opens the filtered list), and enquiry statistics (see "Enquiry management") |
 | Projects | `/admin/projects` | **Working.** See "Projects management" below |
 | Gallery | `/admin/gallery` | **Working.** See "Gallery management" below |
 | Enquiries | `/admin/enquiries` | **Working.** See "Enquiry management" below |
-| Services, Testimonials, Settings | `/admin/services` etc. | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
+| Testimonials | `/admin/testimonials` | **Working.** See "Testimonials management" below |
+| Services, Settings | `/admin/services`, `/admin/settings` | **Coming soon** pages. They explain what the module will do and where that content comes from today. They have no forms and do not pretend to save anything |
 
 - If the session ends while you are using the dashboard (expired, logged out on another device, or password reset), the next request returns 401 and you are taken back to the login page with a notice.
 - To add a module later: build its API under `server/src/routes/admin/`, set `ready: true` for it in `client/src/config/adminNav.js` and give it a real route in `client/src/routes/AppRoutes.jsx`.
@@ -300,9 +308,25 @@ Sign in at `/admin/login`. The dashboard has a sidebar on large screens (1024 px
 
 The API never sends emails, SMS or WhatsApp messages.
 
+## Testimonials management (Phase 3E)
+
+**Stored data (`Testimonial` model):** customer name, designation (optional), review, rating (whole number 1–5), project type (optional, free text), location (optional), status (`draft` / `published`), featured, display order, a permission confirmation, the first-published time, and created/updated times. There are no customer photos.
+
+**Genuine reviews only:** testimonials are created only by the admin; there is no public way to submit one. New testimonials are drafts unless **Published** is chosen. Publishing is refused, by the server as well as the form, unless the admin ticks *"This is a genuine review from a real client, and they agreed to it being shown on the website"* (`permissionConfirmed`). Unticking it on a published testimonial is refused too: move it to drafts first.
+
+**Validation:** strict schemas (unknown fields such as `publishedAt` are rejected). HTML tags and control characters are removed, then the review must still be 10–1000 characters, so empty or markup-only reviews are rejected. Limits are defined in `server/src/constants/testimonials.js` and `client/src/config/testimonials.js`; a test fails if they differ.
+
+**List (`/admin/testimonials`):** client, designation, review excerpt, rating, status, featured star and last update. Search (name, review, location, project type), status, rating and featured filters, pagination and a Refresh button, all kept in the URL. Row actions: publish/unpublish, feature/unfeature, view and edit, delete (with confirmation). Testimonials without the permission confirmation are flagged.
+
+**Form (`/admin/testimonials/new`, `/admin/testimonials/:id/edit`):** all fields, a 1–5 star picker, the permission confirmation, status, featured and display order, with a live preview of the card exactly as visitors will see it. Leaving with unsaved changes asks for confirmation (Cancel button and closing the tab). The Save button is disabled while saving, so a double-click cannot create two testimonials.
+
+**Homepage:** a "What our clients say" section between "Why Modern Interia" and the process section, showing up to six published testimonials. Order: featured first, then display order (lower first), then most recently published. The first featured testimonial is shown as a large quote, other featured ones get a gold border, and the rest are listed too. If nothing is published, or the API cannot be reached, the section is not shown at all; there are no sample reviews.
+
+**Overview:** a Testimonials card with total, published and draft counts; the counts open the filtered list.
+
 ## Roadmap
 
-- **Next:** services, testimonials and business settings.
+- **Next:** services and business settings.
 
 ## API
 
@@ -338,8 +362,17 @@ The API never sends emails, SMS or WhatsApp messages.
 | PATCH | `/api/admin/enquiries/:id/status` | admin cookie | Body `{ status, version? }`. A stale `version` returns `409` |
 | PATCH | `/api/admin/enquiries/:id/notes` | admin cookie | Body `{ adminNotes, version }` (`version` required; `409` if the enquiry changed since it was loaded) |
 | DELETE | `/api/admin/enquiries/:id` | admin cookie | Only for `new` or `closed` enquiries; otherwise `409` |
+| GET | `/api/testimonials` | none | Published testimonials only. Query: `page`, `limit` (≤24, default 6), `featured` (`true`/`false`). Featured first, then display order, then newest. Returns only `id, customerName, designation, review, rating, projectType, location, featured` |
+| GET | `/api/admin/testimonials` | admin cookie | Query: `page`, `limit` (≤50, default 12), `search` (name, review, location, project type), `status`, `rating` (1–5), `featured`, `sort` (`updatedAt` default newest first, `createdAt`, `customerName`, `rating`, `displayOrder`) |
+| GET | `/api/admin/testimonials/:id` | admin cookie | One testimonial with all fields |
+| POST | `/api/admin/testimonials` | admin cookie | Body `{ customerName, review, rating, designation?, projectType?, location?, status?, featured?, displayOrder?, permissionConfirmed? }` (strict). Defaults: draft, not featured, order 0. Publishing needs `permissionConfirmed: true` |
+| PATCH | `/api/admin/testimonials/:id` | admin cookie | Any of the fields above; omitted fields stay unchanged. An empty body is rejected |
+| PATCH | `/api/admin/testimonials/:id/status` | admin cookie | Body `{ status }`. Publishing without the permission confirmation returns `400` |
+| PATCH | `/api/admin/testimonials/:id/featured` | admin cookie | Body `{ featured }` |
+| PATCH | `/api/admin/testimonials/:id/order` | admin cookie | Body `{ displayOrder }` (0–9999) |
+| DELETE | `/api/admin/testimonials/:id` | admin cookie | Deletes the testimonial; `404` if it does not exist |
 
-Admin write responses are `{ success, message, data: { project | item | enquiry }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
+Admin write responses are `{ success, message, data: { project | item | enquiry | testimonial }, warnings? }`. `warnings` lists image clean-up problems that did not stop the save.
 
 All errors share one shape: `{ "success": false, "message": "...", "details"?: {...} }`. Validation errors list each field in `details`, for example `{ "email": "Enter a valid email address." }` or `{ "query.limit": "Limit must be at most 50." }`.
 

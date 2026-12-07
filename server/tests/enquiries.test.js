@@ -654,7 +654,7 @@ describe('GET /api/admin/overview (enquiry statistics)', () => {
 
   it('project and gallery counts are still reported', async () => {
     const { modules } = await overview();
-    assert.deepEqual(modules.map((m) => m.key), ['projects', 'gallery', 'enquiries']);
+    assert.deepEqual(modules.map((m) => m.key), ['projects', 'gallery', 'enquiries', 'testimonials']);
     for (const m of modules.slice(0, 2)) assert.equal(m.available, true);
   });
 });

@@ -52,9 +52,9 @@ export const ADMIN_SECTIONS = [
     key: 'testimonials',
     label: 'Testimonials',
     to: '/admin/testimonials',
-    ready: false,
+    ready: true,
     description: 'Publish genuine client testimonials with their permission.',
-    currently: 'The website does not show any testimonials yet.',
+    currently: 'Published testimonials appear on the homepage. With none published, the homepage shows no testimonials section.',
   },
   {
     key: 'settings',

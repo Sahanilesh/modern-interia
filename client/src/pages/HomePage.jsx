@@ -4,6 +4,7 @@ import HomeHero from '../components/home/HomeHero.jsx';
 import HomeIntro from '../components/home/HomeIntro.jsx';
 import ProcessSteps from '../components/home/ProcessSteps.jsx';
 import ServicesPreview from '../components/home/ServicesPreview.jsx';
+import Testimonials from '../components/home/Testimonials.jsx';
 import WhyChooseUs from '../components/home/WhyChooseUs.jsx';
 import { usePageMeta } from '../hooks/usePageMeta.js';
 
@@ -20,6 +21,7 @@ export default function HomePage() {
       <ServicesPreview />
       <FeaturedProjects />
       <WhyChooseUs />
+      <Testimonials />
       <ProcessSteps />
       <CtaBanner />
     </>
