@@ -487,6 +487,7 @@ Other protections:
 - **Strict CORS allow-list** (only `CLIENT_URL`).
 - **JSON body size limit** of 10 kb.
 - **Password hashes are never returned.** The hash field is excluded by default and stripped from JSON.
+- **No caching of auth and admin responses.** Everything under `/api/auth` and `/api/admin` is sent with `Cache-Control: no-store`, including error responses (401, 403, 404, 429), so browsers, CDNs and proxies never store session-dependent or private data such as enquiries. Public endpoints (`/api/settings`, `/api/services`, `/api/health`, ...) are unchanged.
 
 ### Local development cookies
 
