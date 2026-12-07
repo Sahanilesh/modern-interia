@@ -3,6 +3,7 @@ import { isCloudinaryConfigured } from '../../config/cloudinary.js';
 import { GalleryItem } from '../../models/GalleryItem.js';
 import { Project } from '../../models/Project.js';
 import { getEnquiryStats } from '../../services/enquiryService.js';
+import { getServiceCounts } from '../../services/serviceService.js';
 import { getTestimonialCounts } from '../../services/testimonialService.js';
 
 /**
@@ -13,13 +14,14 @@ import { getTestimonialCounts } from '../../services/testimonialService.js';
  * present, not their values.
  */
 export async function getOverview(req, res) {
-  const [total, published, galleryTotal, galleryPublished, enquiries, testimonials] = await Promise.all([
+  const [total, published, galleryTotal, galleryPublished, enquiries, testimonials, services] = await Promise.all([
     Project.countDocuments(),
     Project.countDocuments({ status: 'published' }),
     GalleryItem.countDocuments(),
     GalleryItem.countDocuments({ status: 'published' }),
     getEnquiryStats(),
     getTestimonialCounts(),
+    getServiceCounts(),
   ]);
 
   res.status(200).json({
@@ -50,6 +52,7 @@ export async function getOverview(req, res) {
           published: testimonials.published,
           drafts: testimonials.drafts,
         },
+        { key: 'services', label: 'Services', available: true, count: services.total, published: services.published, drafts: services.drafts },
       ],
       // Enquiry statistics for the dashboard: counts per status, latest enquiries, 14-day trend.
       enquiries,

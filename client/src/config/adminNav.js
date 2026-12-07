@@ -36,9 +36,9 @@ export const ADMIN_SECTIONS = [
     key: 'services',
     label: 'Services',
     to: '/admin/services',
-    ready: false,
+    ready: true,
     description: 'Edit the services, descriptions and images shown on the website.',
-    currently: 'The nine services on the website are currently fixed in the website code.',
+    currently: 'Published services appear on the Services page, the homepage and in the footer.',
   },
   {
     key: 'enquiries',

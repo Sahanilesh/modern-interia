@@ -1,8 +1,8 @@
 /**
  * Enquiry options (value -> label).
  *
- * Service values are the slugs of the services shown on the website
- * (client/src/data/services.js) plus "other". The client copy lives in
+ * Service values are the slugs of the initial services
+ * (src/data/initialServices.js) plus "other". The client copy lives in
  * client/src/config/enquiry.js; a test checks that all three stay in sync.
  */
 export const ENQUIRY_SERVICES = Object.freeze([

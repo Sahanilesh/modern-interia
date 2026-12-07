@@ -12,7 +12,7 @@ Total distinct images: **33**
 | # | Unsplash CDN link | Description (alt text) | Used in |
 |---|---|---|---|
 | 1 | [photo-1616486338812-3dadae4b4ace](https://images.unsplash.com/photo-1616486338812-3dadae4b4ace) | Calm neutral living room with soft furnishings | `components/common/CtaBanner.jsx`<br>`data/gallery.js`<br>`pages/GalleryPage.jsx` |
-| 2 | [photo-1618221195710-dd6b41faaea6](https://images.unsplash.com/photo-1618221195710-dd6b41faaea6) | Sunlit contemporary living room with a grey sofa, warm wooden furniture and tall windows | `components/home/HomeHero.jsx`<br>`data/projects.js`<br>`data/services.js` |
+| 2 | [photo-1618221195710-dd6b41faaea6](https://images.unsplash.com/photo-1618221195710-dd6b41faaea6) | Sunlit contemporary living room with a grey sofa, warm wooden furniture and tall windows | `components/home/HomeHero.jsx`<br>`data/projects.js`<br>`data/serviceImages.js` |
 | 3 | [photo-1600607687939-ce8a6c25118c](https://images.unsplash.com/photo-1600607687939-ce8a6c25118c) | Open-plan living room with a white sofa and a warm timber feature wall | `components/home/HomeIntro.jsx`<br>`data/gallery.js`<br>`pages/ProjectsPage.jsx` |
 | 4 | [photo-1618219908412-a29a1bb7b86e](https://images.unsplash.com/photo-1618219908412-a29a1bb7b86e) | Cane-front sideboard with a round mirror and pendant lamp | `components/home/HomeIntro.jsx`<br>`data/projects.js` |
 | 5 | [photo-1615529182904-14819c35db37](https://images.unsplash.com/photo-1615529182904-14819c35db37) | Living room with rattan pendant lights, a soft grey sofa and natural textures | `components/home/WhyChooseUs.jsx`<br>`data/gallery.js`<br>`pages/ContactPage.jsx` |
@@ -31,16 +31,16 @@ Total distinct images: **33**
 | 18 | [photo-1565538810643-b5bdb714032a](https://images.unsplash.com/photo-1565538810643-b5bdb714032a) | Kitchen counter with a brass tap, herbs and white cabinets | `data/gallery.js` |
 | 19 | [photo-1497366216548-37526070297c](https://images.unsplash.com/photo-1497366216548-37526070297c) | Office corridor with a slatted ceiling and glass-walled rooms | `data/gallery.js` |
 | 20 | [photo-1595526114035-0d45ed16cfbf](https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf) | Bright bedroom with white bedding and a dark lounge chair | `data/gallery.js` |
-| 21 | [photo-1497366811353-6870744d04b2](https://images.unsplash.com/photo-1497366811353-6870744d04b2) | Open-plan office with long tables and glass walls | `data/projects.js`<br>`data/services.js` |
-| 22 | [photo-1600585152220-90363fe7e115](https://images.unsplash.com/photo-1600585152220-90363fe7e115) | Kitchen with white island, wooden cabinetry and bar stools | `data/projects.js`<br>`data/services.js`<br>`pages/ServicesPage.jsx` |
+| 21 | [photo-1497366811353-6870744d04b2](https://images.unsplash.com/photo-1497366811353-6870744d04b2) | Open-plan office with long tables and glass walls | `data/projects.js`<br>`data/serviceImages.js` |
+| 22 | [photo-1600585152220-90363fe7e115](https://images.unsplash.com/photo-1600585152220-90363fe7e115) | Kitchen with white island, wooden cabinetry and bar stools | `data/projects.js`<br>`data/serviceImages.js`<br>`pages/ServicesPage.jsx` |
 | 23 | [photo-1616594039964-ae9021a400a0](https://images.unsplash.com/photo-1616594039964-ae9021a400a0) | Bedroom with an upholstered bed, dark accent wall and statement pendant | `data/projects.js` |
-| 24 | [photo-1517248135467-4c7edcad34c4](https://images.unsplash.com/photo-1517248135467-4c7edcad34c4) | Restaurant interior with warm lighting and wooden tables | `data/projects.js`<br>`data/services.js` |
+| 24 | [photo-1517248135467-4c7edcad34c4](https://images.unsplash.com/photo-1517248135467-4c7edcad34c4) | Restaurant interior with warm lighting and wooden tables | `data/projects.js`<br>`data/serviceImages.js` |
 | 25 | [photo-1600489000022-c2086d79f9d4](https://images.unsplash.com/photo-1600489000022-c2086d79f9d4) | L-shaped kitchen with dark grey cabinets and white tiled walls | `data/projects.js` |
 | 26 | [photo-1594026112284-02bb6f3352fe](https://images.unsplash.com/photo-1594026112284-02bb6f3352fe) | Wall-mounted wooden shelves and media unit on a warm white wall | `data/projects.js` |
-| 27 | [photo-1600573472550-8090b5e0745e](https://images.unsplash.com/photo-1600573472550-8090b5e0745e) | Full-height sliding glass doors opening onto a pool deck | `data/projects.js`<br>`data/services.js` |
+| 27 | [photo-1600573472550-8090b5e0745e](https://images.unsplash.com/photo-1600573472550-8090b5e0745e) | Full-height sliding glass doors opening onto a pool deck | `data/projects.js`<br>`data/serviceImages.js` |
 | 28 | [photo-1600210491892-03d54c0aaf87](https://images.unsplash.com/photo-1600210491892-03d54c0aaf87) | Living room with black-framed arched windows and a fireplace | `data/projects.js` |
-| 29 | [photo-1513467535987-fd81bc7d62f8](https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8) | Worker cutting timber with a circular saw on site | `data/projects.js`<br>`data/services.js` |
+| 29 | [photo-1513467535987-fd81bc7d62f8](https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8) | Worker cutting timber with a circular saw on site | `data/projects.js`<br>`data/serviceImages.js` |
 | 30 | [photo-1581858726788-75bc0f6a952d](https://images.unsplash.com/photo-1581858726788-75bc0f6a952d) | Freshly finished empty room with light walls and wooden floor | `data/projects.js` |
-| 31 | [photo-1595428774223-ef52624120d2](https://images.unsplash.com/photo-1595428774223-ef52624120d2) | Tall wooden storage cabinet with open shelves against a blush wall | `data/services.js` |
-| 32 | [photo-1497215728101-856f4ea42174](https://images.unsplash.com/photo-1497215728101-856f4ea42174) | Bright workspace with floor-to-ceiling framed glass windows and indoor plants | `data/services.js` |
-| 33 | [photo-1598928506311-c55ded91a20c](https://images.unsplash.com/photo-1598928506311-c55ded91a20c) | Elegant living room with a coffered ceiling, built-in shelving and neutral furniture | `data/services.js` |
+| 31 | [photo-1595428774223-ef52624120d2](https://images.unsplash.com/photo-1595428774223-ef52624120d2) | Tall wooden storage cabinet with open shelves against a blush wall | `data/serviceImages.js` |
+| 32 | [photo-1497215728101-856f4ea42174](https://images.unsplash.com/photo-1497215728101-856f4ea42174) | Bright workspace with floor-to-ceiling framed glass windows and indoor plants | `data/serviceImages.js` |
+| 33 | [photo-1598928506311-c55ded91a20c](https://images.unsplash.com/photo-1598928506311-c55ded91a20c) | Elegant living room with a coffered ceiling, built-in shelving and neutral furniture | `data/serviceImages.js` |
