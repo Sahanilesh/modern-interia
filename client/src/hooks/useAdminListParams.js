@@ -12,10 +12,11 @@ const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
  *   categoryKey   URL key for the category-style filter (Enquiries use "service")
  *   statusValues  allowed statuses
  *   dateKeys      extra "YYYY-MM-DD" filters, e.g. ['from', 'to']
+ *   choiceKeys    extra filters limited to fixed values, e.g. { featured: ['true', 'false'] }
  */
 export function useAdminListParams(
   categoryOptions,
-  { categoryKey = 'category', statusValues = ['draft', 'published'], dateKeys = [] } = {},
+  { categoryKey = 'category', statusValues = ['draft', 'published'], dateKeys = [], choiceKeys = {} } = {},
 ) {
   const [params, setParams] = useSearchParams();
   const values = {
@@ -27,6 +28,9 @@ export function useAdminListParams(
   for (const key of dateKeys) {
     const value = params.get(key) ?? '';
     values[key] = DAY_PATTERN.test(value) && !Number.isNaN(Date.parse(value)) ? value : '';
+  }
+  for (const [key, allowed] of Object.entries(choiceKeys)) {
+    values[key] = allowed.includes(params.get(key)) ? params.get(key) : '';
   }
   const update = useCallback(
     (changes) =>

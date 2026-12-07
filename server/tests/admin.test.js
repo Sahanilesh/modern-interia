@@ -90,11 +90,11 @@ describe('protected /api/admin router', () => {
     assert.equal(typeof system.imageStorageConfigured, 'boolean');
     assert.deepEqual(
       modules.map((m) => m.key),
-      ['projects', 'gallery', 'enquiries'],
+      ['projects', 'gallery', 'enquiries', 'testimonials'],
     );
-    // Projects (Phase 3B), gallery (Phase 3C) and enquiries (Phase 3D) are built: real counts.
-    const [projects, gallery, enquiries] = modules;
-    for (const built of [projects, gallery]) {
+    // Projects (3B), gallery (3C), enquiries (3D) and testimonials (3E) are built: real counts.
+    const [projects, gallery, enquiries, testimonials] = modules;
+    for (const built of [projects, gallery, testimonials]) {
       assert.equal(built.available, true);
       assert.deepEqual([built.count, built.published, built.drafts], [0, 0, 0]);
     }
