@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import { config } from './config/env.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { noStore } from './middleware/noStore.js';
 import { notFound } from './middleware/notFound.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 import { verifyOrigin } from './middleware/verifyOrigin.js';
@@ -33,6 +34,9 @@ export function createApp() {
   app.disable('x-powered-by');
 
   app.use(helmet());
+  // Auth and admin responses are never cached (see middleware/noStore.js).
+  // Registered before CORS so that rejected-origin (403) responses carry it too.
+  app.use(['/api/auth', '/api/admin'], noStore);
   app.use(cors(corsOptions));
   if (!config.isTest) app.use(morgan(config.isProduction ? 'combined' : 'dev'));
   app.use(express.json({ limit: '10kb' }));
