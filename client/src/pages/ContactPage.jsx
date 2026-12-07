@@ -1,17 +1,19 @@
 import { useSearchParams } from 'react-router-dom';
 import PageHero from '../components/common/PageHero.jsx';
 import ContactDetails from '../components/contact/ContactDetails.jsx';
+import BusinessHours from '../components/contact/BusinessHours.jsx';
 import ContactForm from '../components/contact/ContactForm.jsx';
-import { SITE } from '../config/site.js';
 import { usePageMeta } from '../hooks/usePageMeta.js';
+import { useBusinessContact } from '../hooks/useSiteSettings.js';
 import { unsplash } from '../utils/images.js';
 
 const HERO_IMAGE = unsplash('1615529182904-14819c35db37', 'Living room with rattan pendant lights and natural textures');
 
 export default function ContactPage() {
+  const contact = useBusinessContact();
   usePageMeta({
     title: 'Contact',
-    description: `Contact Modern Interia in ${SITE.city} for a consultation. Call or WhatsApp ${SITE.phoneDisplay} or email ${SITE.email}.`,
+    description: `Contact ${contact.name} in ${contact.city} for a consultation. Call ${contact.phone} or email ${contact.email}.`,
   });
   const [searchParams] = useSearchParams();
   const defaultService = searchParams.get('service') ?? '';
@@ -39,6 +41,7 @@ export default function ContactPage() {
             <div className="mt-10">
               <ContactDetails />
             </div>
+            <BusinessHours className="mt-10" />
           </div>
 
           <div className="lg:col-span-7">

@@ -1,8 +1,8 @@
 import { ArrowRight, Menu, Phone } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { NAV_LINKS, SITE } from '../../config/site.js';
-import { telHref } from '../../utils/contactLinks.js';
+import { NAV_LINKS } from '../../config/site.js';
+import { useBusinessContact } from '../../hooks/useSiteSettings.js';
 import Logo from '../common/Logo.jsx';
 import MobileMenu from './MobileMenu.jsx';
 
@@ -13,6 +13,7 @@ const SCROLL_THRESHOLD = 40;
  * switching to a solid ivory bar once the user scrolls.
  */
 export default function Header() {
+  const contact = useBusinessContact();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -55,11 +56,11 @@ export default function Header() {
 
           <div className="flex items-center gap-3">
             <a
-              href={telHref()}
+              href={contact.telHref}
               className={`hidden items-center gap-2 text-xs tracking-wider whitespace-nowrap 2xl:flex ${solid ? 'text-stone hover:text-ink' : 'text-ivory/80 hover:text-ivory'}`}
             >
               <Phone className="h-3.5 w-3.5" aria-hidden="true" />
-              {SITE.phoneDisplay}
+              {contact.phone}
             </a>
             <Link to="/contact" className={`hidden whitespace-nowrap sm:inline-flex ${solid ? 'btn-primary' : 'btn-gold'} min-h-11 px-5`}>
               Get a Quote <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />

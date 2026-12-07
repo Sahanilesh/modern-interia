@@ -11,6 +11,7 @@ export const CLOUDINARY_FOLDERS = Object.freeze({
   projects: 'modern-interia/projects',
   gallery: 'modern-interia/gallery',
   services: 'modern-interia/services',
+  settings: 'modern-interia/settings',
 });
 
 let configured = false;

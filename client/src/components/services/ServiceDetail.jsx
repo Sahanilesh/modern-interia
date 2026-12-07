@@ -1,6 +1,6 @@
 import { ArrowRight, Check, MessageCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { whatsappHref } from '../../utils/contactLinks.js';
+import { useBusinessContact } from '../../hooks/useSiteSettings.js';
 import Reveal from '../common/Reveal.jsx';
 import ServiceImage from './ServiceImage.jsx';
 
@@ -11,7 +11,8 @@ import ServiceImage from './ServiceImage.jsx';
 export default function ServiceDetail({ service, index }) {
   const reversed = index % 2 === 1;
   const number = String(index + 1).padStart(2, '0');
-  const whatsappMessage = `Hello Modern Interia, I'm interested in ${service.title}. Could you please share more details?`;
+  const contact = useBusinessContact();
+  const whatsappMessage = `Hello ${contact.name}, I'm interested in ${service.title}. Could you please share more details?`;
   const paragraphs = (service.description || service.shortDescription).split(/\n{2,}/);
 
   return (
@@ -63,7 +64,7 @@ export default function ServiceDetail({ service, index }) {
               Enquire Now<span className="sr-only"> about {service.title}</span> <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
             <a
-              href={whatsappHref(whatsappMessage)}
+              href={contact.whatsapp(whatsappMessage)}
               target="_blank"
               rel="noopener noreferrer"
               className="link-underline self-start text-ink sm:self-auto"

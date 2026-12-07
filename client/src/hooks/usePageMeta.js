@@ -1,12 +1,13 @@
 import { useEffect } from 'react';
-import { SITE } from '../config/site.js';
-
-const DEFAULT_TITLE = `${SITE.name} | Interior Design & Contracting in ${SITE.city}`;
-const DEFAULT_DESCRIPTION =
-  'Modern Interia is a Mumbai-based interior design and contracting studio for homes, offices and commercial spaces.';
+import { cloudinaryUrl } from '../utils/images.js';
+import { useSiteSettings } from './useSiteSettings.js';
 
 function setMeta(attribute, key, content) {
   let element = document.head.querySelector(`meta[${attribute}="${key}"]`);
+  if (!content) {
+    element?.remove();
+    return;
+  }
   if (!element) {
     element = document.createElement('meta');
     element.setAttribute(attribute, key);
@@ -18,14 +19,25 @@ function setMeta(attribute, key, content) {
 /**
  * Sets the document title, meta description and basic Open Graph tags for a page.
  *   usePageMeta({ title: 'About', description: '...' })
+ * Without a title, the default page title from the SEO settings is used;
+ * without a description, the default description. The sharing (Open Graph)
+ * image comes from the SEO settings when one is uploaded.
  */
-export function usePageMeta({ title, description = DEFAULT_DESCRIPTION, noIndex = false } = {}) {
+export function usePageMeta({ title, description, noIndex = false } = {}) {
+  const { settings } = useSiteSettings();
+  const { businessName } = settings.business;
+  const { defaultMetaTitle, defaultMetaDescription, ogImage } = settings.seo;
+  const ogImageUrl = ogImage?.url ? cloudinaryUrl(ogImage.url, 'f_jpg,q_auto,c_fill,w_1200,h_630') : '';
+
   useEffect(() => {
-    const fullTitle = title ? `${title} | ${SITE.name}` : DEFAULT_TITLE;
+    const fullTitle = title ? `${title} | ${businessName}` : defaultMetaTitle;
+    const text = description || defaultMetaDescription;
     document.title = fullTitle;
-    setMeta('name', 'description', description);
+    setMeta('name', 'description', text);
     setMeta('property', 'og:title', fullTitle);
-    setMeta('property', 'og:description', description);
+    setMeta('property', 'og:description', text);
+    setMeta('property', 'og:site_name', businessName);
+    setMeta('property', 'og:image', ogImageUrl);
     setMeta('name', 'robots', noIndex ? 'noindex, nofollow' : 'index, follow');
-  }, [title, description, noIndex]);
+  }, [title, description, noIndex, businessName, defaultMetaTitle, defaultMetaDescription, ogImageUrl]);
 }

@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form';
 import { ENQUIRY_LIMITS, ENQUIRY_SERVICE_OPTIONS, getEnquiryServiceLabel, normalizePhone } from '../../config/enquiry.js';
 import { getErrorMessage } from '../../services/api.js';
 import { submitEnquiry } from '../../services/enquiryService.js';
-import { formatEnquiryMessage, mailtoHref, whatsappHref } from '../../utils/contactLinks.js';
+import { useBusinessContact } from '../../hooks/useSiteSettings.js';
+import { formatEnquiryMessage } from '../../utils/contactLinks.js';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FIELD_ORDER = ['customerName', 'phone', 'email', 'service', 'location', 'message'];
@@ -62,6 +63,7 @@ function Field({ id, label, required, error, children, hint }) {
  * - "website" is a hidden honeypot field that only bots fill in.
  */
 export default function ContactForm({ defaultService = '' }) {
+  const contact = useBusinessContact();
   const [outcome, setOutcome] = useState(null); // { type: 'sent', message } | { type: 'error', values, message } | { type: 'invalid' }
   const inFlightRef = useRef(false);
   const successRef = useRef(null);
@@ -128,7 +130,7 @@ export default function ContactForm({ defaultService = '' }) {
           <button type="button" onClick={() => setOutcome(null)} className="btn-outline">
             Send another enquiry
           </button>
-          <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="btn-primary">
+          <a href={contact.whatsapp()} target="_blank" rel="noopener noreferrer" className="btn-primary">
             <MessageCircle className="h-4 w-4" aria-hidden="true" /> Chat on WhatsApp
             <span className="sr-only">(opens in a new tab)</span>
           </a>
@@ -139,7 +141,7 @@ export default function ContactForm({ defaultService = '' }) {
 
   const handoffMessage =
     outcome?.type === 'error'
-      ? formatEnquiryMessage({ ...outcome.values, serviceLabel: getEnquiryServiceLabel(outcome.values.service) })
+      ? formatEnquiryMessage({ ...outcome.values, serviceLabel: getEnquiryServiceLabel(outcome.values.service) }, contact.name)
       : '';
 
   return (
@@ -299,7 +301,7 @@ export default function ContactForm({ defaultService = '' }) {
           </button>
           <p className="text-sm text-stone">
             Prefer to chat?{' '}
-            <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="text-bronze underline-offset-4 hover:underline">
+            <a href={contact.whatsapp()} target="_blank" rel="noopener noreferrer" className="text-bronze underline-offset-4 hover:underline">
               Message us on WhatsApp
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -323,12 +325,12 @@ export default function ContactForm({ defaultService = '' }) {
               are still in the form. Try again, or send the same details via WhatsApp or email.
             </p>
             <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <a href={whatsappHref(handoffMessage)} target="_blank" rel="noopener noreferrer" className="btn-primary">
+              <a href={contact.whatsapp(handoffMessage)} target="_blank" rel="noopener noreferrer" className="btn-primary">
                 <MessageCircle className="h-4 w-4" aria-hidden="true" /> Send via WhatsApp
                 <span className="sr-only">(opens in a new tab)</span>
               </a>
               <a
-                href={mailtoHref({ subject: `Enquiry: ${getEnquiryServiceLabel(outcome.values.service)}`, body: handoffMessage })}
+                href={contact.mailto({ subject: `Enquiry: ${getEnquiryServiceLabel(outcome.values.service)}`, body: handoffMessage })}
                 className="btn-outline"
               >
                 <Mail className="h-4 w-4" aria-hidden="true" /> Send via Email

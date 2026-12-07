@@ -1,41 +1,26 @@
 import { Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
-import { SITE } from '../../config/site.js';
-import { mailtoHref, telHref, whatsappHref } from '../../utils/contactLinks.js';
+import { useBusinessContact } from '../../hooks/useSiteSettings.js';
 
-const DETAILS = [
-  {
-    icon: Phone,
-    label: 'Phone',
-    value: SITE.phoneDisplay,
-    href: telHref(),
-    action: 'Call now',
-  },
-  {
-    icon: MessageCircle,
-    label: 'WhatsApp',
-    value: SITE.phoneDisplay,
-    href: whatsappHref(),
-    action: 'Start a chat',
-    external: true,
-  },
-  {
-    icon: Mail,
-    label: 'Email',
-    value: SITE.email,
-    href: mailtoHref(),
-    action: 'Write to us',
-  },
-  {
-    icon: MapPin,
-    label: 'Location',
-    value: SITE.location,
-  },
-];
-
+/** Phone, WhatsApp, email and address from the website settings. */
 export default function ContactDetails() {
+  const contact = useBusinessContact();
+  const details = [
+    { icon: Phone, label: 'Phone', value: contact.phone, href: contact.telHref, action: 'Call now' },
+    contact.alternatePhone && {
+      icon: Phone,
+      label: 'Alternate phone',
+      value: contact.alternatePhone,
+      href: contact.alternateTelHref,
+      action: 'Call now',
+    },
+    { icon: MessageCircle, label: 'WhatsApp', value: contact.whatsappNumber, href: contact.whatsapp(), action: 'Start a chat', external: true },
+    { icon: Mail, label: 'Email', value: contact.email, href: contact.mailto(), action: 'Write to us' },
+    { icon: MapPin, label: 'Location', value: contact.address },
+  ].filter(Boolean);
+
   return (
     <ul className="divide-y divide-sand border-y border-sand">
-      {DETAILS.map(({ icon: Icon, label, value, href, action, external }) => (
+      {details.map(({ icon: Icon, label, value, href, action, external }) => (
         <li key={label} className="flex items-start gap-5 py-6">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-bronze/30 text-bronze">
             <Icon className="h-4 w-4" aria-hidden="true" />

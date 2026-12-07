@@ -1,5 +1,6 @@
 import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useSiteSettings } from '../../hooks/useSiteSettings.js';
 import { unsplash } from '../../utils/images.js';
 import Reveal from '../common/Reveal.jsx';
 import ResponsiveImage from '../common/ResponsiveImage.jsx';
@@ -10,11 +11,12 @@ const IMAGES = {
 };
 
 export default function HomeIntro() {
+  const { businessName } = useSiteSettings().settings.business;
   return (
     <section id="introduction" className="section scroll-mt-20 bg-ivory">
       <div className="container-site grid items-center gap-16 lg:grid-cols-12 lg:gap-12">
         <Reveal className="lg:col-span-6 xl:col-span-5">
-          <p className="eyebrow">Welcome to Modern Interia</p>
+          <p className="eyebrow">Welcome to {businessName}</p>
           <h2 className="heading-lg mt-5">Interiors designed around the way you live and work</h2>
           <div className="lead mt-8 space-y-5">
             <p>

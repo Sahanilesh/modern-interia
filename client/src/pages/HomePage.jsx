@@ -9,10 +9,8 @@ import WhyChooseUs from '../components/home/WhyChooseUs.jsx';
 import { usePageMeta } from '../hooks/usePageMeta.js';
 
 export default function HomePage() {
-  usePageMeta({
-    description:
-      'Modern Interia: premium interior design and contracting in Mumbai for homes, offices and commercial spaces. Modular kitchens, custom furniture, false ceilings, windows and renovation.',
-  });
+  // The homepage uses the default title and description from Settings > SEO.
+  usePageMeta();
 
   return (
     <>

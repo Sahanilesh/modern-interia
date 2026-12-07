@@ -60,9 +60,9 @@ export const ADMIN_SECTIONS = [
     key: 'settings',
     label: 'Settings',
     to: '/admin/settings',
-    ready: false,
-    description: 'Update business details such as phone, email, address, hours and social links.',
-    currently: 'Business details are currently fixed in the website code.',
+    ready: true,
+    description: 'Update business details, homepage and About content, hours, social links, SEO and branding.',
+    currently: 'Business details and website content are edited here and shown on the website straight away.',
   },
 ];
 

@@ -38,12 +38,17 @@ const CLOUDINARY_UPLOAD_SEGMENT = '/image/upload/';
  * automatic format (WebP/AVIF where supported), automatic quality, and the
  * requested width (and crop to `ratio`, centred on the most important area).
  */
-function cloudinaryUrl(url, width, height) {
-  const at = url.indexOf(CLOUDINARY_UPLOAD_SEGMENT);
-  if (at === -1) return url;
+function cloudinarySizedUrl(url, width, height) {
   const transform = ['f_auto', 'q_auto', height ? 'c_fill' : 'c_limit', height ? 'g_auto' : null, `w_${width}`, height ? `h_${height}` : null]
     .filter(Boolean)
     .join(',');
+  return cloudinaryUrl(url, transform);
+}
+
+/** Inserts a Cloudinary transformation (e.g. "f_png,c_fill,w_64,h_64") into an upload URL. */
+export function cloudinaryUrl(url, transform) {
+  const at = url.indexOf(CLOUDINARY_UPLOAD_SEGMENT);
+  if (at === -1) return url;
   const cut = at + CLOUDINARY_UPLOAD_SEGMENT.length;
   return `${url.slice(0, cut)}${transform}/${url.slice(cut)}`;
 }
@@ -53,8 +58,8 @@ export function getImageSources(image, { widths = DEFAULT_WIDTHS, ratio } = {}) 
     const size = (w) => (ratio ? Math.round(w / ratio) : undefined);
     const fallbackWidth = widths[Math.min(2, widths.length - 1)];
     return {
-      src: cloudinaryUrl(image.url, fallbackWidth, size(fallbackWidth)),
-      srcSet: widths.map((w) => `${cloudinaryUrl(image.url, w, size(w))} ${w}w`).join(', '),
+      src: cloudinarySizedUrl(image.url, fallbackWidth, size(fallbackWidth)),
+      srcSet: widths.map((w) => `${cloudinarySizedUrl(image.url, w, size(w))} ${w}w`).join(', '),
     };
   }
   if (image.provider === 'unsplash') {

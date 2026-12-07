@@ -1,10 +1,10 @@
 import { ArrowRight, Mail, MessageCircle, Phone, X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { NAV_LINKS, SITE } from '../../config/site.js';
+import { NAV_LINKS } from '../../config/site.js';
 import { useBodyScrollLock } from '../../hooks/useBodyScrollLock.js';
 import { useFocusTrap } from '../../hooks/useFocusTrap.js';
-import { mailtoHref, telHref, whatsappHref } from '../../utils/contactLinks.js';
+import { useBusinessContact } from '../../hooks/useSiteSettings.js';
 import Logo from '../common/Logo.jsx';
 
 /**
@@ -12,6 +12,7 @@ import Logo from '../common/Logo.jsx';
  * focus is trapped inside, Escape closes it and focus returns to the toggle.
  */
 export default function MobileMenu({ open, onClose }) {
+  const contact = useBusinessContact();
   const panelRef = useRef(null);
   useBodyScrollLock(open);
   useFocusTrap(panelRef, open, onClose);
@@ -75,13 +76,13 @@ export default function MobileMenu({ open, onClose }) {
       </nav>
 
       <div className="container-site flex flex-col gap-3 border-t border-white/10 py-6 text-sm text-ivory/70">
-        <a href={telHref()} className="flex items-center gap-3 hover:text-gold">
-          <Phone className="h-4 w-4 text-gold" aria-hidden="true" /> {SITE.phoneDisplay}
+        <a href={contact.telHref} className="flex items-center gap-3 hover:text-gold">
+          <Phone className="h-4 w-4 text-gold" aria-hidden="true" /> {contact.phone}
         </a>
-        <a href={mailtoHref()} className="flex items-center gap-3 break-all hover:text-gold">
-          <Mail className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" /> {SITE.email}
+        <a href={contact.mailto()} className="flex items-center gap-3 break-all hover:text-gold">
+          <Mail className="h-4 w-4 shrink-0 text-gold" aria-hidden="true" /> {contact.email}
         </a>
-        <a href={whatsappHref()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-gold">
+        <a href={contact.whatsapp()} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 hover:text-gold">
           <MessageCircle className="h-4 w-4 text-gold" aria-hidden="true" /> WhatsApp us
           <span className="sr-only">(opens in a new tab)</span>
         </a>

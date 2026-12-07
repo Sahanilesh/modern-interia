@@ -6,6 +6,7 @@ import enquiryAdminRoutes from './enquiryAdminRoutes.js';
 import galleryAdminRoutes from './galleryAdminRoutes.js';
 import projectAdminRoutes from './projectAdminRoutes.js';
 import serviceAdminRoutes from './serviceAdminRoutes.js';
+import settingsAdminRoutes from './settingsAdminRoutes.js';
 import testimonialAdminRoutes from './testimonialAdminRoutes.js';
 
 /**
@@ -30,5 +31,6 @@ router.use('/gallery', galleryAdminRoutes);
 router.use('/enquiries', enquiryAdminRoutes);
 router.use('/testimonials', testimonialAdminRoutes);
 router.use('/services', serviceAdminRoutes);
+router.use('/settings', settingsAdminRoutes);
 
 export default router;
