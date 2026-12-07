@@ -308,6 +308,7 @@ The API never sends emails, SMS or WhatsApp messages.
 
 | Method | Path | Auth | Description |
 | ------ | ---- | ---- | ----------- |
+| GET | `/` | none | Short service description pointing to `/api/health` (the API has no web page) |
 | GET | `/api/health` | none | API and database status (`200` when ok, `503` if the DB is down) |
 | POST | `/api/auth/login` | none, rate-limited | Body `{ email, password }` (validated). Sets the auth cookie |
 | GET | `/api/auth/me` | admin cookie | Returns the logged-in admin |

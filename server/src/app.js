@@ -38,6 +38,16 @@ export function createApp() {
   app.use(express.json({ limit: '10kb' }));
   app.use(cookieParser());
 
+  // Friendly reply for the bare API address (the API has no web page).
+  app.get('/', (req, res) => {
+    res.json({
+      success: true,
+      service: 'modern-interia-api',
+      message: 'Modern Interia API is running',
+      health: '/api/health',
+    });
+  });
+
   app.use('/api', apiLimiter, verifyOrigin, apiRoutes);
 
   app.use('/api', notFound);

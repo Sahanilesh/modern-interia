@@ -38,6 +38,18 @@ describe('health & routing', () => {
     assert.equal(res.body.database, 'connected');
   });
 
+  it('GET / returns a short service description', async () => {
+    const res = await request(app).get('/').expect(200);
+    assert.equal(res.body.success, true);
+    assert.equal(res.body.service, 'modern-interia-api');
+    assert.equal(res.body.health, '/api/health');
+  });
+
+  it('returns JSON 404 for unknown non-API routes', async () => {
+    const res = await request(app).get('/nope').expect(404);
+    assert.equal(res.body.success, false);
+  });
+
   it('sets Helmet security headers and hides x-powered-by', async () => {
     const res = await request(app).get('/api/health');
     assert.equal(res.headers['x-content-type-options'], 'nosniff');
