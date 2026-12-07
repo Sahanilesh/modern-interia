@@ -493,6 +493,17 @@ Other protections:
 
 `localhost:5173` and `localhost:5000` count as the **same site** (browsers ignore the port when deciding this). That means the default `SameSite=Lax` cookie works locally without `Secure`.
 
+### Production: same-origin `/api` on Vercel
+
+The frontend and API are separate Vercel projects on different `*.vercel.app` addresses, which browsers treat as different sites. To make the admin cookie a first-party cookie (so Safari, iPhone and private windows accept it), the frontend can call the API through its own address:
+
+- `client/vercel.json` rewrites `/api/*` to `https://modern-interia-api.vercel.app/api/*`. This rule must stay **before** the `/(.*)` → `/index.html` catch-all.
+- With `VITE_API_URL=/api`, every frontend request goes to the same-origin `/api` path, and Vercel forwards it to the production API.
+- Deploying the rewrite changes nothing for visitors on its own: the site keeps calling the API directly until `VITE_API_URL` is changed.
+- Change the frontend's **Production** `VITE_API_URL` to `/api` separately, **only after** the rewrite is deployed and tested (`/api/health` on the frontend address returns the API's JSON, and admin login works through it). Vite builds the value into the site, so redeploy the frontend after changing it.
+- Only after that, switch the API's `COOKIE_SAME_SITE` to `lax`. Keep `CLIENT_URL` unchanged: browsers still send an `Origin` header on same-origin writes.
+- To roll back, set `COOKIE_SAME_SITE=none` on the API **first**, then restore `VITE_API_URL=https://modern-interia-api.vercel.app/api` (or roll back the frontend deployment).
+
 ### Production: cross-origin cookies and CSRF
 
 **Recommended: host the frontend and API under one domain**, for example `moderninteria.com` and `api.moderninteria.com`.
